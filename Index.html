@@ -1,0 +1,1256 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  
+
+<style>
+  /* =================================
+     1. GLOBAL
+  ================================= */
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    width: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    width: 100%;
+    font-family: Arial, sans-serif;
+    background: #f6f7f5;
+    color: #26352e;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    font-size: 16px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* =================================
+     2. HEADER
+  ================================= */
+
+  header {
+    background: #244b3b;
+    color: white;
+    text-align: center;
+    padding: 35px 20px;
+  }
+
+  header h1 {
+    font-size: clamp(22px, 3vw, 30px);
+    line-height: 1.35;
+    margin: 0 0 12px;
+  }
+
+  header p {
+    margin: 0;
+    line-height: 1.6;
+    font-size: 16px;
+  }
+
+  /* =================================
+     3. LANGUAGE
+  ================================= */
+
+  .language {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 12px;
+  }
+
+  .language button {
+    min-height: 46px;
+    padding: 10px 22px;
+    border: 1px solid #244b3b;
+    border-radius: 24px;
+    background: white;
+    color: #244b3b;
+    font-size: 16px;
+  }
+
+  .language button.active {
+    background: #244b3b;
+    color: white;
+  }
+
+  /* =================================
+     4. MAIN CONTENT
+  ================================= */
+
+  main {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 15px 24px 45px;
+  }
+
+  .welcome {
+    text-align: center;
+    margin: 15px 0 30px;
+  }
+
+  .welcome h2 {
+    font-size: 25px;
+  }
+
+  .welcome p {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  /* =================================
+     5. CATEGORIES
+  ================================= */
+
+  .categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .category {
+    width: 100%;
+    min-height: 155px;
+    background: white;
+    border: 1px solid #e2e8e3;
+    border-radius: 16px;
+    padding: 25px 12px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+    color: #244b3b;
+  }
+
+  .category:hover {
+    background: #eaf1ec;
+  }
+
+  .category span {
+    display: block;
+    font-size: 42px;
+    margin-bottom: 14px;
+  }
+
+  /* =================================
+     6. PLACE LISTING PAGE
+  ================================= */
+
+  #placePage {
+    margin-top: 25px;
+  }
+
+  #placePage h2 {
+    color: #244b3b;
+    font-size: 25px;
+    margin: 20px 0 10px;
+  }
+
+  .back-button {
+    min-height: 46px;
+    background: white;
+    color: #244b3b;
+    border: 1px solid #dce5de;
+    border-radius: 24px;
+    padding: 10px 20px;
+    font-size: 16px;
+  }
+
+  .back-button:hover {
+    background: #eaf1ec;
+  }
+
+  #placeStatus {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* =================================
+     7. PLACE CARDS - MASONRY
+  ================================= */
+
+  .place-list {
+    display: block;
+    column-count: 2;
+    column-gap: 14px;
+    padding: 12px 0 25px;
+    width: 100%;
+  }
+
+  .place-card {
+    display: inline-block;
+    width: 100%;
+    min-width: 0;
+    margin: 0 0 14px;
+    background: white;
+    border: 1px solid #e2e8e3;
+    border-radius: 16px;
+    overflow: hidden;
+    break-inside: avoid;
+    vertical-align: top;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .place-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  .place-card img,
+  .place-card .place-image {
+    display: block;
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+  }
+
+  .place-card .place-image {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #eaf1ec;
+    font-size: 60px;
+  }
+
+  .place-card h3 {
+    font-size: 18px;
+    line-height: 1.4;
+    margin: 12px 10px 6px;
+    color: #244b3b;
+    overflow-wrap: anywhere;
+  }
+
+  .place-card p {
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0 10px 12px;
+    color: #666;
+  }
+
+  /* =================================
+     8. PLACE DETAILS MODAL
+  ================================= */
+
+  .place-modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  .place-modal-content {
+    background: white;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    margin: 20px auto;
+    padding: 24px;
+    border-radius: 18px;
+    position: relative;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: #eaf1ec;
+    color: #244b3b;
+    font-size: 20px;
+  }
+
+  .place-modal-content h2 {
+    color: #244b3b;
+    margin: 15px 45px 5px 0;
+    font-size: 23px;
+  }
+
+  .place-modal-content h3 {
+    color: #244b3b;
+    font-size: 18px;
+    margin: 20px 0 8px;
+  }
+
+  .place-modal-content p {
+    line-height: 1.7;
+    color: #555;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  #detailHours {
+    background: #f6f7f5;
+    padding: 14px;
+    border-radius: 10px;
+    line-height: 1.9;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  #detailMapsLink,
+  #detailCallLink {
+    display: inline-block;
+    margin: 12px 5px 5px 0;
+    padding: 13px 18px;
+    background: #244b3b;
+    color: white;
+    text-decoration: none;
+    border-radius: 25px;
+    font-size: 16px;
+    min-height: 46px;
+  }
+
+  /* =================================
+     9. FOOTER
+  ================================= */
+
+  footer {
+    text-align: center;
+    padding: 25px;
+    color: #777;
+    font-size: 14px;
+  }
+
+  /* =================================
+     10. MOBILE
+     Up to 768px
+  ================================= */
+
+  @media (max-width: 768px) {
+
+    header {
+      padding: 28px 14px;
+    }
+
+    header p {
+      font-size: 15px;
+    }
+
+    main {
+      padding: 15px 12px 35px;
+    }
+
+    .welcome h2 {
+      font-size: 23px;
+    }
+
+    .welcome p {
+      font-size: 15px;
+    }
+
+    .categories {
+      gap: 12px;
+    }
+
+    .category {
+      min-height: 140px;
+      padding: 20px 8px;
+      font-size: 16px;
+    }
+
+    .category span {
+      font-size: 42px;
+      margin-bottom: 12px;
+    }
+
+    #placePage h2 {
+      font-size: 22px;
+    }
+
+    .place-list {
+      column-count: 2;
+      column-gap: 10px;
+    }
+
+    .place-card {
+      margin-bottom: 10px;
+      border-radius: 12px;
+    }
+
+  .place-card img,
+    .place-card .place-image {
+      height: 130px;
+    }
+
+    .place-card h3 {
+      font-size: 16px;
+      margin: 10px 8px 5px;
+    }
+
+    .place-card p {
+      font-size: 14px;
+      margin: 0 8px 10px;
+    }
+
+    .place-modal {
+      padding: 10px;
+    }
+
+    .place-modal-content {
+      max-height: 94vh;
+      margin: 10px auto;
+      padding: 20px 16px;
+      border-radius: 16px;
+    }
+
+  }
+
+  /* =================================
+     11. SMALL MOBILE
+     Up to 360px
+  ================================= */
+
+  @media (max-width: 360px) {
+
+    .language {
+      gap: 8px;
+    }
+
+    .language button {
+      padding: 10px 15px;
+    }
+
+    .place-list {
+      column-gap: 8px;
+    }
+
+    .place-card img,
+    .place-card .place-image {
+      height: 110px;
+    }
+
+    .place-card h3 {
+      font-size: 15px;
+    }
+
+  }
+
+  /* =================================
+     12. TABLET
+     769px - 999px
+  ================================= */
+
+  @media (min-width: 769px) and (max-width: 999px) {
+
+    main {
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    .place-list {
+      column-count: 3;
+      column-gap: 16px;
+    }
+
+  }
+
+  /* =================================
+     13. DESKTOP
+     1000px and above
+  ================================= */
+
+  @media (min-width: 1000px) {
+
+    .categories {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .place-list {
+      column-count: 4;
+      column-gap: 20px;
+    }
+
+    main {
+      padding-left: 28px;
+      padding-right: 28px;
+    }
+
+  }
+
+</style>
+
+</head>
+
+<body>
+
+  <header>
+    <h1>Smart Multilingual Hotel Concierge</h1>
+    <p id="subtitle">Your guide to places around the hotel</p>
+  </header>
+
+  <div class="language">
+    <button class="active" onclick="changeLanguage('th', this)">ไทย</button>
+    <button onclick="changeLanguage('en', this)">English</button>
+    <button onclick="changeLanguage('ja', this)">日本語</button>
+  </div>
+
+  <main>
+    <section class="welcome">
+      <h2 id="welcomeTitle">ยินดีต้อนรับ</h2>
+      <p id="welcomeText">
+        ค้นหาสถานที่และบริการใกล้โรงแรมได้ที่นี่
+      </p>
+    </section>
+
+    <section class="categories">
+
+      <button class="category" onclick="selectCategory('food')">
+        <span>🍽️</span>
+        <div id="food">อาหารและเครื่องดื่ม</div>
+      </button>
+
+      <button class="category" onclick="selectCategory('shopping')">
+        <span>🛍️</span>
+        <div id="shopping">ช้อปปิ้งและตลาด</div>
+      </button>
+
+      <button class="category" onclick="selectCategory('services')">
+        <span>🏥</span>
+        <div id="services">บริการจำเป็น</div>
+      </button>
+
+      <button class="category" onclick="selectCategory('beauty')">
+        <span>💆</span>
+        <div id="beauty">ความงามและสุขภาพ</div>
+      </button>
+
+    </section>
+    <section id="placePage" style="display: none;">
+
+  <button onclick="backToHome()" class="back-button">
+    ← Back
+  </button>
+
+  <h2 id="placePageTitle">สถานที่แนะนำ</h2>
+
+  <p id="placeStatus">กำลังโหลดข้อมูล...</p>
+
+  <div id="placeList" class="place-list">
+  </div>
+
+</section>
+<!-- Place Details Modal -->
+<div id="placeModal" class="place-modal">
+
+  <div class="place-modal-content">
+
+    <button class="modal-close" onclick="closePlaceDetails()">
+      ✕
+    </button>
+
+    <div class="place-image">
+      🏪
+    </div>
+
+    <h2 id="detailName"></h2>
+    <p id="detailCategory"></p>
+
+    <p id="detailDistance"></p>
+    <p id="detailAddress"></p>
+
+    <h3 id="detailHoursTitle">Opening Hours</h3>
+    <div id="detailHours"></div>
+
+    <h3 id="detailDescriptionTitle">Description</h3>
+    <p id="detailDescription"></p>
+
+    <p id="detailPrice"></p>
+    <p id="detailPhone"></p>
+
+    <a id="detailMapsLink" target="_blank">
+      Open Google Maps
+    </a>
+
+    <a id="detailCallLink">
+      Call
+    </a>
+
+  </div>
+</div>
+  </main>
+
+  <footer>
+    The Grand Wipanan Residence
+  </footer>
+
+  <script>
+    let currentLanguage = "th";
+    const translations = {
+      th: {
+        subtitle: "คู่มือแนะนำสถานที่รอบโรงแรม",
+        welcomeTitle: "ยินดีต้อนรับ",
+        welcomeText: "ค้นหาสถานที่และบริการใกล้โรงแรมได้ที่นี่",
+        food: "อาหารและเครื่องดื่ม",
+        shopping: "ช้อปปิ้งและตลาด",
+        services: "บริการจำเป็น",
+        beauty: "ความงามและสุขภาพ"
+      },
+      en: {
+        subtitle: "Your guide to places around the hotel",
+        welcomeTitle: "Welcome",
+        welcomeText: "Explore places and services near the hotel",
+        food: "Food & Dining",
+        shopping: "Shopping & Markets",
+        services: "Essential Services",
+        beauty: "Beauty & Wellness"
+      },
+      ja: {
+        subtitle: "ホテル周辺のご案内",
+        welcomeTitle: "ようこそ",
+        welcomeText: "ホテル周辺の施設やお店を探しましょう",
+        food: "食事・飲食",
+        shopping: "ショッピング・市場",
+        services: "生活サービス",
+        beauty: "美容・ウェルネス"
+      }
+    };
+
+     function changeLanguage(lang, button) {
+      currentLanguage = lang;
+      const words = translations[lang];
+
+      Object.keys(words).forEach(key => {
+        document.getElementById(key).textContent = words[key];
+      });
+
+      document.querySelectorAll(".language button")
+        .forEach(btn => btn.classList.remove("active"));
+
+      button.classList.add("active");
+   
+   // ถ้ากำลังเปิดหน้ารายชื่อสถานที่ ให้เปลี่ยนภาษาตามด้วย
+if (currentCategory !== null) {
+  document.getElementById("placePageTitle").textContent =
+    categoryNames[currentCategory][lang];
+
+  showPlaces(currentCategory);
+}
+
+if (selectedPlace !== null) {
+  openPlaceDetails(selectedPlace, selectedPlaceCategory);
+}
+}
+
+  
+const categoryNames = {
+  food: {
+    th: "อาหารและเครื่องดื่ม",
+    en: "Food & Dining",
+    ja: "食事・飲食"
+  },
+  shopping: {
+    th: "ช้อปปิ้งและตลาด",
+    en: "Shopping & Markets",
+    ja: "ショッピング・市場"
+  },
+  services: {
+    th: "บริการจำเป็น",
+    en: "Essential Services",
+    ja: "生活サービス"
+  },
+  beauty: {
+    th: "ความงามและสุขภาพ",
+    en: "Beauty & Wellness",
+    ja: "美容・ウェルネス"
+  }
+};
+
+let allPlaces = [];
+let currentCategory = null;
+
+let selectedPlace = null;
+let selectedPlaceCategory = null;
+
+function selectCategory(category) {
+  currentCategory = category;
+  document.getElementById("placePage").style.display = "block";
+  document.querySelector(".categories").style.display = "none";
+  document.querySelector(".welcome").style.display = "none";
+
+  document.getElementById("placePageTitle").textContent =
+    categoryNames[category][currentLanguage];
+
+  document.getElementById("placeStatus").textContent =
+    currentLanguage === "th" ? "กำลังโหลดข้อมูล..." :
+    currentLanguage === "ja" ? "データを読み込んでいます..." :
+    "Loading places...";
+
+  document.getElementById("placeList").innerHTML = "";
+
+  if (allPlaces.length > 0) {
+    showPlaces(category);
+    return;
+  }
+
+  
+const startTime = performance.now();
+
+google.script.run
+  .withSuccessHandler(function(places) {
+    const endTime = performance.now();
+
+    console.log(
+      "Google Sheets loading time:",
+      (endTime - startTime).toFixed(0) + " ms"
+    );
+
+    console.log("Total places:", places ? places.length : 0);
+
+    allPlaces = places || [];
+    showPlaces(category);
+  })
+  .withFailureHandler(function(error) {
+    document.getElementById("placeStatus").textContent =
+      "Error: " + error.message;
+  })
+  .getPlaces();
+
+}
+
+
+function showPlaces(category) {
+  const dayKeys = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday"
+  ];
+
+  const categoryThai = categoryNames[category].th;
+
+  const filteredPlaces = allPlaces.filter(place =>
+    place.categoryTh === categoryThai
+  );
+
+  const list = document.getElementById("placeList");
+  const status = document.getElementById("placeStatus");
+
+  list.innerHTML = "";
+
+  if (filteredPlaces.length === 0) {
+    status.textContent =
+      currentLanguage === "th" ? "ยังไม่มีสถานที่ในหมวดหมู่นี้" :
+      currentLanguage === "ja" ? "このカテゴリーにはまだ場所がありません" :
+      "No places found in this category.";
+    return;
+  }
+
+  // แปลข้อความสถานะ
+  const messages = {
+    th: {
+      found: "พบสถานที่",
+      places: "แห่ง",
+      open: "เปิดอยู่",
+      closing: "ใกล้ปิดแล้ว",
+      closed: "ปิดแล้ว",
+      closedSection: "สถานที่ปิดแล้ว / ไม่เปิดวันนี้",
+      noTime: "ไม่มีข้อมูลเวลาเปิด-ปิด"
+    },
+    en: {
+      found: "Found",
+      places: "places",
+      open: "Open now",
+      closing: "Closing soon",
+      closed: "Closed",
+      closedSection: "Closed / Not open today",
+      noTime: "Opening hours unavailable"
+    },
+    ja: {
+      found: "",
+      places: "件の場所が見つかりました",
+      open: "営業中",
+      closing: "まもなく閉店",
+      closed: "営業時間外",
+      closedSection: "営業時間外 / 本日休業",
+      noTime: "営業時間情報なし"
+    }
+  };
+
+  const text = messages[currentLanguage];
+
+  // เวลาไทย
+const bangkokTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Bangkok",
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23"
+}).formatToParts(new Date());
+
+const timeParts = {};
+
+bangkokTime.forEach(part => {
+  timeParts[part.type] = part.value;
+});
+
+// วันจันทร์ = 0, อาทิตย์ = 6
+const weekdayMap = {
+  Mon: 0,
+  Tue: 1,
+  Wed: 2,
+  Thu: 3,
+  Fri: 4,
+  Sat: 5,
+  Sun: 6
+};
+
+const dayIndex = weekdayMap[timeParts.weekday];
+const today = dayKeys[dayIndex];
+
+const currentMinutes =
+  Number(timeParts.hour) * 60 +
+  Number(timeParts.minute);
+
+
+  // แปลงระยะทางเป็นเมตร
+  function getDistanceInMeters(value) {
+    const str = String(value || "").toLowerCase();
+
+    const number = parseFloat(
+      str.replace(",", ".").replace(/[^\d.]/g, "")
+    );
+
+    if (isNaN(number)) return Infinity;
+
+    if (str.includes("กิโล") || str.includes("km")) {
+      return number * 1000;
+    }
+
+    return number;
+  }
+
+  // ตรวจสอบเวลาเปิด-ปิด
+  function getPlaceStatus(place) {
+    const hours = String(
+      (place.hours && place.hours[today]) || ""
+    ).trim();
+
+    if (!hours) {
+      return {
+        type: "closed",
+        label: text.noTime,
+        minutesLeft: 0
+      };
+    }
+
+  if (/^closed$/i.test(hours)) {
+      return {
+        type: "closed",
+        label: text.closed,
+        minutesLeft: 0
+      };
+    }
+
+    if (/24\s*hours/i.test(hours)) {
+      return {
+        type: "open",
+        label: text.open,
+        minutesLeft: Infinity
+      };
+    }
+
+const match = hours.match(
+  /(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})/
+);
+
+    if (!match) {
+      return {
+        type: "closed",
+        label: text.noTime,
+        minutesLeft: 0
+      };
+    }
+
+    const openTime =
+      Number(match[1]) * 60 + Number(match[2]);
+
+    const closeTime =
+      Number(match[3]) * 60 + Number(match[4]);
+
+    if (
+      currentMinutes < openTime ||
+      currentMinutes >= closeTime
+    ) {
+      return {
+        type: "closed",
+        label: text.closed,
+        minutesLeft: 0
+      };
+    }
+
+    const minutesLeft = closeTime - currentMinutes;
+
+    if (minutesLeft <= 60) {
+      return {
+        type: "closing",
+        label: text.closing,
+        minutesLeft: minutesLeft
+      };
+    }
+
+    return {
+      type: "open",
+      label: text.open,
+      minutesLeft: minutesLeft
+    };
+  }
+
+  // เพิ่มสถานะและระยะทางให้แต่ละร้าน
+  const placesWithStatus = filteredPlaces.map(place => ({
+    place: place,
+    status: getPlaceStatus(place),
+    distance: getDistanceInMeters(place.distance)
+  }));
+
+  // กลุ่มร้านที่เปิดอยู่
+  const openPlaces = placesWithStatus
+    .filter(item => item.status.type === "open")
+    .sort((a, b) => a.distance - b.distance);
+
+  // กลุ่มร้านใกล้ปิด
+  const closingPlaces = placesWithStatus
+    .filter(item => item.status.type === "closing")
+    .sort((a, b) => a.status.minutesLeft - b.status.minutesLeft);
+
+  // กลุ่มร้านปิดแล้ว
+  const closedPlaces = placesWithStatus
+    .filter(item => item.status.type === "closed")
+    .sort((a, b) => a.distance - b.distance);
+
+  const sortedPlaces = [
+    ...openPlaces,
+    ...closingPlaces,
+    ...closedPlaces
+  ];
+
+  status.textContent =
+    currentLanguage === "ja"
+      ? filteredPlaces.length + text.places
+      : text.found + " " + filteredPlaces.length + " " + text.places;
+
+  const emoji =
+    category === "food" ? "🍽️" :
+    category === "shopping" ? "🛍️" :
+    category === "services" ? "🏥" : "💆";
+
+  // สร้างหัวข้อแบ่งกลุ่ม
+  function createSectionTitle(title, color) {
+    const heading = document.createElement("h3");
+
+    heading.textContent = title;
+    heading.style.cssText = `
+      column-span: all;
+      break-inside: avoid;
+      margin: 20px 0 10px;
+      padding: 10px 4px;
+      border-bottom: 2px solid ${color};
+      color: ${color};
+      font-size: 17px;
+    `;
+
+    list.appendChild(heading);
+  }
+
+  // สร้างการ์ดสถานที่
+  function createPlaceCard(item) {
+    const place = item.place;
+
+    const name =
+      currentLanguage === "th" ? place.nameTh :
+      currentLanguage === "ja" ? place.nameJa :
+      place.nameEn;
+
+    const card = document.createElement("div");
+
+    card.className = "place-card";
+
+    if (item.status.type === "closed") {
+      card.style.opacity = "0.55";
+    }
+
+    let statusColor =
+      item.status.type === "closing" ? "#d93025" :
+      item.status.type === "closed" ? "#888888" :
+      "#23834d";
+
+    let distanceText = place.distance || "";
+
+    card.innerHTML = `
+      <div class="place-image">${emoji}</div>
+
+      <h3>${escapeHTML(name || "Unnamed Place")}</h3>
+
+      <p>${escapeHTML(String(distanceText))}</p>
+
+      <p style="
+        color:${statusColor};
+        font-weight:bold;
+        margin-top:5px;
+      ">
+        ● ${escapeHTML(item.status.label)}
+        ${
+          item.status.type === "closing"
+            ? " (" + item.status.minutesLeft + " min)"
+            : ""
+        }
+      </p>
+    `;
+
+    card.addEventListener("click", () => {
+      openPlaceDetails(place, category);
+    });
+
+    list.appendChild(card);
+  }
+
+  // แสดงร้านเปิดก่อน
+  if (openPlaces.length > 0) {
+    openPlaces.forEach(createPlaceCard);
+  }
+
+  // แสดงร้านใกล้ปิด
+  if (closingPlaces.length > 0) {
+    createSectionTitle(
+      currentLanguage === "th" ? "⚠️ ร้านที่ใกล้ปิด" :
+      currentLanguage === "ja" ? "⚠️ まもなく閉店する店舗" :
+      "⚠️ Closing Soon",
+      "#d93025"
+    );
+
+    closingPlaces.forEach(createPlaceCard);
+  }
+
+  // แสดงร้านปิดด้านล่างเส้นแบ่ง
+  if (closedPlaces.length > 0) {
+    createSectionTitle(
+      text.closedSection,
+      "#999999"
+    );
+
+    closedPlaces.forEach(createPlaceCard);
+  }
+}
+
+
+function openPlaceDetails(place, category) {
+  selectedPlace = place;
+  selectedPlaceCategory = category;
+
+  const lang = currentLanguage;
+
+  const labels = {
+    th: {
+      distance: "ระยะทาง",
+      address: "ที่อยู่",
+      hours: "เวลาเปิด–ปิด",
+      description: "รายละเอียด",
+      price: "ช่วงราคา",
+      phone: "โทรศัพท์",
+      maps: "เปิด Google Maps",
+      call: "โทรออก",
+      noData: "ไม่มีข้อมูล",
+      days: ["จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"]
+    },
+    en: {
+      distance: "Distance",
+      address: "Address",
+      hours: "Opening Hours",
+      description: "Description",
+      price: "Price Range",
+      phone: "Phone",
+      maps: "Open Google Maps",
+      call: "Call",
+      noData: "Not available",
+      days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    },
+    ja: {
+      distance: "距離",
+      address: "住所",
+      hours: "営業時間",
+      description: "詳細",
+      price: "価格帯",
+      phone: "電話番号",
+      maps: "Google マップで開く",
+      call: "電話する",
+      noData: "情報なし",
+      days: ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"]
+    }
+  };
+
+  const text = labels[lang];
+
+  // ชื่อสถานที่
+  const name =
+    lang === "th" ? place.nameTh :
+    lang === "ja" ? place.nameJa :
+    place.nameEn;
+
+  document.getElementById("detailName").textContent =
+    name || text.noData;
+
+  // ประเภทสถานที่
+  const subcategory =
+    lang === "th" ? place.subcategoryTh :
+    lang === "ja" ? place.subcategoryJa :
+    place.subcategoryEn;
+
+    document.getElementById("detailCategory").textContent =
+    subcategory || text.noData;
+
+  // ระยะทางและที่อยู่
+  document.getElementById("detailDistance").textContent =
+    text.distance + ": " + (place.distance || text.noData);
+
+  document.getElementById("detailAddress").textContent =
+    text.address + ": " + (place.address || text.noData);
+
+  // หัวข้อเวลาเปิด-ปิด
+  document.getElementById("detailHoursTitle").textContent =
+    text.hours;
+
+  // แสดงเวลาเปิด-ปิดทั้ง 7 วัน
+  const hoursBox = document.getElementById("detailHours");
+  hoursBox.innerHTML = "";
+
+  const dayKeys = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday"
+  ];
+
+  dayKeys.forEach((day, index) => {
+    const row = document.createElement("div");
+
+    row.textContent =
+      text.days[index] + ": " +
+      ((place.hours && place.hours[day]) || text.noData);
+
+    hoursBox.appendChild(row);
+  });
+
+  // รายละเอียดสถานที่
+  document.getElementById("detailDescriptionTitle").textContent =
+    text.description;
+
+  const description =
+    lang === "th" ? place.descriptionTh :
+    lang === "ja" ? place.descriptionJa :
+    place.descriptionEn;
+
+  document.getElementById("detailDescription").textContent =
+    description || text.noData;
+
+  // ช่วงราคา
+  const price =
+    lang === "th" ? place.priceTh :
+    lang === "ja" ? place.priceJa :
+    place.priceEn;
+
+  document.getElementById("detailPrice").textContent =
+    text.price + ": " + (price || text.noData);
+
+  // เบอร์โทรศัพท์
+  document.getElementById("detailPhone").textContent =
+    text.phone + ": " + (place.phone || text.noData);
+
+  // ปุ่ม Google Maps
+  const mapsButton = document.getElementById("detailMapsLink");
+
+  mapsButton.textContent = text.maps;
+
+  if (place.mapsLink) {
+    mapsButton.href = place.mapsLink;
+    mapsButton.style.display = "inline-block";
+    mapsButton.rel = "noopener noreferrer";
+  } else {
+    mapsButton.style.display = "none";
+  }
+
+  // ปุ่มโทรศัพท์
+  const callButton = document.getElementById("detailCallLink");
+
+  callButton.textContent = text.call;
+
+  if (place.phone) {
+    callButton.href = "tel:" + place.phone.replace(/[^\d+]/g, "");
+    callButton.style.display = "inline-block";
+  } else {
+    callButton.style.display = "none";
+  }
+
+  // เปิดหน้าต่างรายละเอียด
+  document.getElementById("placeModal").style.display = "block";
+}
+
+
+// ปิดหน้าต่างรายละเอียด
+function closePlaceDetails() {
+  document.getElementById("placeModal").style.display = "none";
+
+  selectedPlace = null;
+  selectedPlaceCategory = null;
+}
+
+
+document.getElementById("placeModal").addEventListener("click", function(event) {
+  if (event.target === this) {
+    closePlaceDetails();
+  }
+});
+
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, function(char) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char];
+  });
+}
+
+function backToHome() {
+  document.getElementById("placePage").style.display = "none";
+  document.querySelector(".categories").style.display = "grid";
+  document.querySelector(".welcome").style.display = "block";
+}
+
+  </script>
+
+</body>
+</html>
