@@ -394,3 +394,205 @@ function testAdminImageUpload() {
 
   Logger.log(JSON.stringify(result));
 }
+
+
+// ==========================================
+// IMAGE SYSTEM - STEP 4
+// ADMIN WEB UPLOAD
+// ==========================================
+
+// ตั้งรหัส ADMIN ครั้งแรก
+// แก้ข้อความ CHANGE_TO_YOUR_OWN_PIN เป็นรหัสของเรา
+function initializeAdminUploadPin() {
+  const pin = "corn67yummy";
+
+  if (pin.length < 8) {
+    throw new Error("กรุณาตั้งรหัส ADMIN อย่างน้อย 8 ตัวอักษร");
+  }
+
+  const hash = Utilities.base64Encode(
+    Utilities.computeDigest(
+      Utilities.DigestAlgorithm.SHA_256,
+      pin,
+      Utilities.Charset.UTF_8
+    )
+  );
+
+  PropertiesService.getScriptProperties()
+    .setProperty("ADMIN_UPLOAD_PIN_HASH", hash);
+
+  Logger.log("ตั้งรหัส ADMIN สำเร็จ");
+}
+
+
+// ตรวจสอบรหัส ADMIN
+function verifyAdminUploadPin_(pin) {
+  const cache = CacheService.getScriptCache();
+
+  if (cache.get("ADMIN_UPLOAD_LOCK")) {
+    throw new Error("ลองใส่รหัสใหม่อีกครั้งใน 10 นาที");
+  }
+
+  const savedHash = PropertiesService.getScriptProperties()
+    .getProperty("ADMIN_UPLOAD_PIN_HASH");
+
+  if (!savedHash) {
+    throw new Error("ยังไม่ได้ตั้งรหัส ADMIN");
+  }
+
+  const inputHash = Utilities.base64Encode(
+    Utilities.computeDigest(
+      Utilities.DigestAlgorithm.SHA_256,
+      String(pin || ""),
+      Utilities.Charset.UTF_8
+    )
+  );
+
+  if (inputHash !== savedHash) {
+    const attempts = Number(cache.get("ADMIN_UPLOAD_FAILS") || 0) + 1;
+
+    if (attempts >= 5) {
+      cache.put("ADMIN_UPLOAD_LOCK", "1", 600);
+      cache.remove("ADMIN_UPLOAD_FAILS");
+    } else {
+      cache.put("ADMIN_UPLOAD_FAILS", String(attempts), 600);
+    }
+
+    throw new Error("รหัส ADMIN ไม่ถูกต้อง");
+  }
+
+  cache.remove("ADMIN_UPLOAD_FAILS");
+  cache.remove("ADMIN_UPLOAD_LOCK");
+
+  return true;
+}
+
+
+// รับรูปจากหน้าเว็บไซต์และบันทึกลง Drive
+function uploadAdminImageFromWeb(
+  placeId,
+  dataUrl,
+  fileName,
+  caption,
+  adminPin
+) {
+
+  // ตรวจสอบสิทธิ์ก่อน
+  verifyAdminUploadPin_(adminPin);
+
+  if (!placeId || !dataUrl || !fileName) {
+    throw new Error("ข้อมูลรูปภาพไม่ครบ");
+  }
+
+  // ตรวจสอบชนิดไฟล์และแยก Base64
+  const match = String(dataUrl).match(
+    /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
+  );
+
+  if (!match) {
+    throw new Error("ไฟล์ต้องเป็น JPG, PNG หรือ WEBP");
+  }
+
+  const mimeType = match[1];
+  const base64Data = match[2];
+  const bytes = Utilities.base64Decode(base64Data);
+
+  if (bytes.length > 5 * 1024 * 1024) {
+    throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const placeSheet = ss.getSheetByName("ชีต1");
+  const imageSheet = ss.getSheetByName("PlaceImages");
+  const activitySheet = ss.getSheetByName("ImageActivity");
+
+  if (!placeSheet || !imageSheet || !activitySheet) {
+    throw new Error("ไม่พบชีตที่จำเป็นสำหรับระบบภาพ");
+  }
+
+  // ตรวจสอบ Place ID
+  const placeData = placeSheet.getDataRange().getDisplayValues();
+
+  const placeExists = placeData.slice(1).some(row =>
+    String(row[0]).trim() === String(placeId).trim()
+  );
+
+  if (!placeExists) {
+    throw new Error("ไม่พบ Place ID นี้ในฐานข้อมูล");
+  }
+
+  // เตรียมไฟล์
+  const extension = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp"
+  }[mimeType];
+
+  const safeName = String(fileName)
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .slice(0, 100);
+
+  const blob = Utilities.newBlob(
+    bytes,
+    mimeType,
+    safeName + extension
+  );
+
+  const folder = DriveApp.getFolderById(
+    IMAGE_SYSTEM_CONFIG.ADMIN_FOLDER_ID
+  );
+
+  // สร้างไฟล์ใน ADMIN
+  const file = folder.createFile(blob);
+
+  try {
+    file.setSharing(
+      DriveApp.Access.ANYONE_WITH_LINK,
+      DriveApp.Permission.VIEW
+    );
+  } catch (error) {
+    file.setTrashed(true);
+    throw new Error("ไม่สามารถเปิดสิทธิ์ดูภาพผ่านลิงก์ได้: " + error.message);
+  }
+
+  const imageId = "IMG-" + Utilities.getUuid();
+  const imageUrl =
+    "https://drive.google.com/uc?export=view&id=" + file.getId();
+
+  // บันทึกข้อมูลลงชีต
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    imageSheet.appendRow([
+      imageId,
+      placeId,
+      imageUrl,
+      "ADMIN",
+      "APPROVED",
+      "ADMIN",
+      caption || "",
+      new Date()
+    ]);
+
+    activitySheet.appendRow([
+      "ACT-" + Utilities.getUuid(),
+      imageId,
+      placeId,
+      "UPLOAD",
+      "Admin uploaded image",
+      new Date()
+    ]);
+
+  } finally {
+    lock.releaseLock();
+  }
+
+  return {
+    success: true,
+    imageId: imageId,
+    imageUrl: imageUrl,
+    message: "อัปโหลดรูปภาพสำเร็จ"
+  };
+}
