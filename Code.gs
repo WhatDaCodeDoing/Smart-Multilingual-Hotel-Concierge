@@ -401,30 +401,6 @@ function testAdminImageUpload() {
 // ADMIN WEB UPLOAD
 // ==========================================
 
-// ตั้งรหัส ADMIN ครั้งแรก
-// แก้ข้อความ CHANGE_TO_YOUR_OWN_PIN เป็นรหัสของเรา
-function initializeAdminUploadPin() {
-  const pin = "corn67yummy";
-
-  if (pin.length < 8) {
-    throw new Error("กรุณาตั้งรหัส ADMIN อย่างน้อย 8 ตัวอักษร");
-  }
-
-  const hash = Utilities.base64Encode(
-    Utilities.computeDigest(
-      Utilities.DigestAlgorithm.SHA_256,
-      pin,
-      Utilities.Charset.UTF_8
-    )
-  );
-
-  PropertiesService.getScriptProperties()
-    .setProperty("ADMIN_UPLOAD_PIN_HASH", hash);
-
-  Logger.log("ตั้งรหัส ADMIN สำเร็จ");
-}
-
-
 // ตรวจสอบรหัส ADMIN
 function verifyAdminUploadPin_(pin) {
   const cache = CacheService.getScriptCache();
