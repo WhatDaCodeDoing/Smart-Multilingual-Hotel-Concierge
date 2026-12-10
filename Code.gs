@@ -371,7 +371,7 @@ function uploadAdminImage(placeId, base64Data, mimeType, fileName, caption) {
 
 function testAdminImageUpload() {
 
-  const testImageUrl = "ใส่ URL รูปภาพทดสอบตรงนี้";
+  const testImageUrl = "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png";
 
   const response = UrlFetchApp.fetch(testImageUrl);
   const blob = response.getBlob();
