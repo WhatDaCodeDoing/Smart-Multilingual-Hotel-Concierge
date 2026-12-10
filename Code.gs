@@ -120,9 +120,10 @@ function testPlaceHours() {
 // STEP 1: CONFIGURATION & CONNECTION TEST
 // ==========================================
 
+
 const IMAGE_SYSTEM_CONFIG = {
-  ADMIN_FOLDER_ID: "1GXVd8sUtf00Xu4EIYk1qeJhFPXx91Hv5",
-  GUEST_FOLDER_ID: "1lyFSvMoF72zVo1nBvGyfUWTg7qQI9OTZ",
+  ADMIN_FOLDER_ID: "1fdSAw9tKGUiPHwpJrdlTCi_iFT45FKij",
+  GUEST_FOLDER_ID: "16MDJjSavH28pOaE4fBVi6ANC9tF87JyI",
 
   PLACE_SHEET: "ชีต1",
   IMAGE_SHEET: "PlaceImages",
@@ -174,4 +175,13 @@ function testImageSystemConnection() {
   });
 
   Logger.log("===== TEST COMPLETED =====");
+}
+
+
+function requestDrivePermission() {
+  const folder = DriveApp.getFolderById(
+    "1fdSAw9tKGUiPHwpJrdlTCi_iFT45FKij"
+  );
+
+  Logger.log("Drive access successful: " + folder.getName());
 }
