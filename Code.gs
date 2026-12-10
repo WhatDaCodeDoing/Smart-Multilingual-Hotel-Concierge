@@ -267,7 +267,7 @@ function testImageDatabase() {
 // ADMIN IMAGE UPLOAD
 // ==========================================
 
-function uploadAdminImage(placeId, base64Data, mimeType, fileName, caption) {
+function uploadAdminImage_(placeId, base64Data, mimeType, fileName, caption) {
 
   if (!placeId || !base64Data || !mimeType || !fileName) {
     throw new Error("ข้อมูลรูปภาพไม่ครบ");
@@ -369,7 +369,7 @@ function uploadAdminImage(placeId, base64Data, mimeType, fileName, caption) {
 }
 
 
-function testAdminImageUpload() {
+function testAdminImageUpload_() {
 
   const testImageUrl = "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png";
 
@@ -384,7 +384,7 @@ function testAdminImageUpload() {
 
   const base64Data = Utilities.base64Encode(blob.getBytes());
 
-  const result = uploadAdminImage(
+  const result = uploadAdminImage_(
     "ใส่ Place ID จริงตรงนี้",
     base64Data,
     mimeType,
