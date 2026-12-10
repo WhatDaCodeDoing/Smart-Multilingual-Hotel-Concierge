@@ -114,3 +114,64 @@ function testPlaceHours() {
   );
 }
 
+
+// ==========================================
+// SMART HOTEL CONCIERGE - IMAGE SYSTEM
+// STEP 1: CONFIGURATION & CONNECTION TEST
+// ==========================================
+
+const IMAGE_SYSTEM_CONFIG = {
+  ADMIN_FOLDER_ID: "1GXVd8sUtf00Xu4EIYk1qeJhFPXx91Hv5",
+  GUEST_FOLDER_ID: "1lyFSvMoF72zVo1nBvGyfUWTg7qQI9OTZ",
+
+  PLACE_SHEET: "ชีต1",
+  IMAGE_SHEET: "PlaceImages",
+  REPORT_SHEET: "ImageReports",
+  ACTIVITY_SHEET: "ImageActivity"
+};
+
+
+// ตรวจสอบชีตและโฟลเดอร์ทั้งหมด
+function testImageSystemConnection() {
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  const requiredSheets = [
+    IMAGE_SYSTEM_CONFIG.PLACE_SHEET,
+    IMAGE_SYSTEM_CONFIG.IMAGE_SHEET,
+    IMAGE_SYSTEM_CONFIG.REPORT_SHEET,
+    IMAGE_SYSTEM_CONFIG.ACTIVITY_SHEET
+  ];
+
+  const requiredFolders = [
+    IMAGE_SYSTEM_CONFIG.ADMIN_FOLDER_ID,
+    IMAGE_SYSTEM_CONFIG.GUEST_FOLDER_ID
+  ];
+
+  Logger.log("===== IMAGE SYSTEM CONNECTION TEST =====");
+  Logger.log("Spreadsheet: " + ss.getName());
+
+  // ตรวจสอบชีต
+  requiredSheets.forEach(name => {
+    const sheet = ss.getSheetByName(name);
+
+    if (sheet) {
+      Logger.log("SUCCESS - Sheet: " + name);
+    } else {
+      Logger.log("ERROR - Missing Sheet: " + name);
+    }
+  });
+
+  // ตรวจสอบโฟลเดอร์
+  requiredFolders.forEach(id => {
+    try {
+      const folder = DriveApp.getFolderById(id);
+      Logger.log("SUCCESS - Folder: " + folder.getName());
+    } catch (error) {
+      Logger.log("ERROR - Folder ID: " + id);
+      Logger.log(error.message);
+    }
+  });
+
+  Logger.log("===== TEST COMPLETED =====");
+}
