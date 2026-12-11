@@ -1279,14 +1279,22 @@ function backToHome() {
 // ==========================================
 
 // เปิดหน้า ADMIN
+
 function openAdminPanel() {
   document.querySelector(".welcome").style.display = "none";
   document.querySelector(".categories").style.display = "none";
   document.getElementById("placePage").style.display = "none";
-  document.getElementById("placeModal").style.display = "none";
 
+  // ซ่อนหน้ารายละเอียดเฉพาะเมื่อมี element นี้
+  const modal = document.getElementById("placeModal");
+  if (modal) {
+    modal.style.display = "none";
+  }
+
+  // เปิดหน้า ADMIN
   const panel = document.getElementById("adminPanel");
   panel.style.display = "block";
+
   panel.scrollIntoView({ behavior: "smooth" });
 
   const select = document.getElementById("adminPlaceSelect");
@@ -1328,7 +1336,6 @@ function openAdminPanel() {
     })
     .getPlaces();
 }
-
 
 // กลับหน้าเว็บไซต์
 function closeAdminPanel() {
