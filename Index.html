@@ -1281,9 +1281,11 @@ function openPlaceDetails(place, category) {
   }
 
   // เปิดหน้าต่างรายละเอียด
-  document.getElementById("placeModal").style.display = "block";
-}
+document.getElementById("placeModal").style.display = "block";
 
+// โหลดรูปภาพของสถานที่นี้
+loadPlaceGallery(place.id);
+}
 
 // ปิดหน้าต่างรายละเอียด
 function closePlaceDetails() {
