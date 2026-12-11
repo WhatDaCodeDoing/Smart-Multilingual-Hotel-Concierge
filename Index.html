@@ -1273,6 +1273,156 @@ function backToHome() {
   document.querySelector(".categories").style.display = "grid";
   document.querySelector(".welcome").style.display = "block";
 }
+    
+// ==========================================
+// ADMIN IMAGE MANAGER - FRONTEND
+// ==========================================
+
+// เปิดหน้า ADMIN
+function openAdminPanel() {
+  document.querySelector(".welcome").style.display = "none";
+  document.querySelector(".categories").style.display = "none";
+  document.getElementById("placePage").style.display = "none";
+  document.getElementById("placeModal").style.display = "none";
+
+  const panel = document.getElementById("adminPanel");
+  panel.style.display = "block";
+  panel.scrollIntoView({ behavior: "smooth" });
+
+  const select = document.getElementById("adminPlaceSelect");
+  const status = document.getElementById("adminUploadStatus");
+
+  status.textContent = "กำลังโหลดรายชื่อสถานที่...";
+
+  function fillPlaceOptions(places) {
+    select.innerHTML = '<option value="">-- เลือกสถานที่ --</option>';
+
+    places.forEach(place => {
+      const option = document.createElement("option");
+      option.value = place.id;
+
+      const name =
+        currentLanguage === "th" ? place.nameTh :
+        currentLanguage === "ja" ? place.nameJa :
+        place.nameEn;
+
+      option.textContent = name + " (" + place.id + ")";
+      select.appendChild(option);
+    });
+
+    status.textContent = "เลือกรูปภาพเพื่ออัปโหลดได้เลย";
+  }
+
+  if (allPlaces.length > 0) {
+    fillPlaceOptions(allPlaces);
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function(places) {
+      allPlaces = places || [];
+      fillPlaceOptions(allPlaces);
+    })
+    .withFailureHandler(function(error) {
+      status.textContent = "โหลดสถานที่ไม่สำเร็จ: " + error.message;
+    })
+    .getPlaces();
+}
+
+
+// กลับหน้าเว็บไซต์
+function closeAdminPanel() {
+  document.getElementById("adminPanel").style.display = "none";
+  document.querySelector(".welcome").style.display = "block";
+  document.querySelector(".categories").style.display = "grid";
+  document.getElementById("placePage").style.display = "none";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+
+// อัปโหลดรูปภาพ ADMIN
+function submitAdminImage() {
+  const placeId =
+    document.getElementById("adminPlaceSelect").value;
+
+  const fileInput =
+    document.getElementById("adminImageFile");
+
+  const caption =
+    document.getElementById("adminImageCaption").value;
+
+  const pin =
+    document.getElementById("adminUploadPin").value;
+
+  const status =
+    document.getElementById("adminUploadStatus");
+
+  const button =
+    document.querySelector(
+      '#adminPanel button[onclick="submitAdminImage()"]'
+    );
+
+  const file = fileInput.files[0];
+
+  if (!placeId || !file || !pin) {
+    status.textContent = "กรุณาเลือกสถานที่ เลือกรูป และกรอก PIN";
+    return;
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    status.textContent = "รองรับเฉพาะ JPG, PNG และ WEBP";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    status.textContent = "รูปภาพต้องมีขนาดไม่เกิน 5 MB";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "กำลังอัปโหลดรูปภาพ...";
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+
+        status.textContent =
+          result.message + " (Image ID: " + result.imageId + ")";
+
+        fileInput.value = "";
+        document.getElementById("adminImageCaption").value = "";
+        document.getElementById("adminUploadPin").value = "";
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        status.textContent = "อัปโหลดไม่สำเร็จ: " + error.message;
+      })
+      .uploadAdminImageFromWeb(
+        placeId,
+        event.target.result,
+        file.name,
+        caption,
+        pin
+      );
+  };
+
+  reader.onerror = function() {
+    button.disabled = false;
+    status.textContent = "ไม่สามารถอ่านไฟล์รูปภาพได้";
+  };
+
+  reader.readAsDataURL(file);
+}
 
   </script>
 
