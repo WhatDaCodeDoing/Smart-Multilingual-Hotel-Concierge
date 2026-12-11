@@ -572,3 +572,23 @@ function uploadAdminImageFromWeb(
     message: "อัปโหลดรูปภาพสำเร็จ"
   };
 }
+
+
+function testDriveCreatePermission() {
+  const folder = DriveApp.getFolderById(
+    IMAGE_SYSTEM_CONFIG.ADMIN_FOLDER_ID
+  );
+
+  // ทดลองสร้างไฟล์ชั่วคราว
+  const testFile = folder.createFile(
+    "drive_permission_test.txt",
+    "Testing Drive create permission"
+  );
+
+  Logger.log("SUCCESS - Create file: " + testFile.getName());
+
+  // ลบไฟล์ทดสอบทิ้ง
+  testFile.setTrashed(true);
+
+  Logger.log("SUCCESS - Test file moved to trash");
+}
