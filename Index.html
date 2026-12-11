@@ -555,45 +555,61 @@
   </div>
 
 </section>
-<!-- Place Details Modal -->
-<div id="placeModal" class="place-modal">
 
-  <div class="place-modal-content">
+<!-- ADMIN IMAGE MANAGER -->
+<section id="adminPanel" style="
+  display:none;
+  background:white;
+  border:1px solid #dce5de;
+  border-radius:16px;
+  padding:22px;
+  margin:25px auto;
+  max-width:600px;
+">
 
-    <button class="modal-close" onclick="closePlaceDetails()">
-      ✕
-    </button>
+  <h2 style="color:#244b3b;">⚙️ ADMIN IMAGE MANAGER</h2>
+  <p>จัดการรูปภาพสถานที่</p>
 
-    <div class="place-image">
-      🏪
-    </div>
+  <label for="adminPlaceSelect">เลือกสถานที่</label>
+  <select id="adminPlaceSelect"
+    style="width:100%;padding:12px;margin:10px 0;">
+    <option value="">กำลังโหลดสถานที่...</option>
+  </select>
 
-    <h2 id="detailName"></h2>
-    <p id="detailCategory"></p>
+  <label for="adminImageFile">เลือกรูปจากเครื่อง</label>
+  <input type="file"
+    id="adminImageFile"
+    accept="image/jpeg,image/png,image/webp"
+    style="width:100%;padding:12px;margin:10px 0;">
 
-    <p id="detailDistance"></p>
-    <p id="detailAddress"></p>
+  <label for="adminImageCaption">คำบรรยายภาพ</label>
+  <textarea id="adminImageCaption"
+    placeholder="คำบรรยายภาพ..."
+    style="width:100%;padding:12px;margin:10px 0;"></textarea>
 
-    <h3 id="detailHoursTitle">Opening Hours</h3>
-    <div id="detailHours"></div>
+  <label for="adminUploadPin">ADMIN PIN</label>
+  <input type="password"
+    id="adminUploadPin"
+    autocomplete="current-password"
+    placeholder="กรอกรหัส ADMIN"
+    style="width:100%;padding:12px;margin:10px 0;">
 
-    <h3 id="detailDescriptionTitle">Description</h3>
-    <p id="detailDescription"></p>
+  <button onclick="submitAdminImage()"
+    style="width:100%;padding:14px;border:0;
+    border-radius:25px;background:#244b3b;
+    color:white;font-weight:bold;">
+    Upload Image
+  </button>
 
-    <p id="detailPrice"></p>
-    <p id="detailPhone"></p>
+  <p id="adminUploadStatus"></p>
 
-    <a id="detailMapsLink" target="_blank">
-      Open Google Maps
-    </a>
+  <button onclick="closeAdminPanel()"
+    style="padding:10px 18px;border:1px solid #ccc;
+    border-radius:20px;background:white;">
+    กลับหน้าเว็บไซต์
+  </button>
 
-    <a id="detailCallLink">
-      Call
-    </a>
-
-  </div>
-</div>
-  </main>
+</section>
 
   <footer>
   The Grand Wipanan Residence
