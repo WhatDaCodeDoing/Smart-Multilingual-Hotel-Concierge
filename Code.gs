@@ -824,3 +824,170 @@ function getAllImagesForAdmin(adminPin) {
       uploadedAt: row[7]
     }));
 }
+
+
+// ==========================================
+// IMAGE SYSTEM - STEP 7
+// GUEST IMAGE UPLOAD
+// ==========================================
+
+function uploadGuestImage(
+  placeId,
+  dataUrl,
+  fileName,
+  caption,
+  guestSessionId
+) {
+  if (!placeId || !dataUrl || !fileName || !guestSessionId) {
+    throw new Error("ข้อมูลการอัปโหลดไม่ครบ");
+  }
+
+  // ตรวจสอบชนิดไฟล์
+  const match = String(dataUrl).match(
+    /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
+  );
+
+  if (!match) {
+    throw new Error("รองรับเฉพาะ JPG, PNG และ WEBP");
+  }
+
+  const mimeType = match[1];
+  const base64Data = match[2];
+  const bytes = Utilities.base64Decode(base64Data);
+
+  if (bytes.length > 5 * 1024 * 1024) {
+    throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
+  }
+
+  // ตรวจสอบ Place ID
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const placeSheet = ss.getSheetByName(
+    IMAGE_SYSTEM_CONFIG.PLACE_SHEET
+  );
+
+  if (!placeSheet) {
+    throw new Error("ไม่พบชีตข้อมูลสถานที่");
+  }
+
+  const placeData = placeSheet.getDataRange().getDisplayValues();
+
+  const placeExists = placeData.slice(1).some(row =>
+    String(row[0]).trim() === String(placeId).trim()
+  );
+
+  if (!placeExists) {
+    throw new Error("ไม่พบสถานที่นี้ในระบบ");
+  }
+
+  // จำกัดจำนวนอัปโหลดต่อเบราว์เซอร์
+  const session = String(guestSessionId);
+
+  if (!/^[a-zA-Z0-9_-]{16,100}$/.test(session)) {
+    throw new Error("รหัสเซสชันไม่ถูกต้อง");
+  }
+
+  const sessionHash = hashImageOwnerToken_(session);
+  const cache = CacheService.getScriptCache();
+  const cacheKey = "GUEST_UPLOAD_" + sessionHash;
+
+  const currentCount = Number(cache.get(cacheKey) || 0);
+
+  if (currentCount >= 8) {
+    throw new Error("อัปโหลดครบ 8 ภาพแล้ว กรุณาลองใหม่ภายหลัง");
+  }
+
+  const extension = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp"
+  }[mimeType];
+
+  const safeName = String(fileName)
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .slice(0, 80);
+
+  const blob = Utilities.newBlob(
+    bytes,
+    mimeType,
+    safeName + extension
+  );
+
+  // สร้างสำเนาภาพในโฟลเดอร์ GUEST
+  const folder = DriveApp.getFolderById(
+    IMAGE_SYSTEM_CONFIG.GUEST_FOLDER_ID
+  );
+
+  const file = folder.createFile(blob);
+
+  try {
+    file.setSharing(
+      DriveApp.Access.ANYONE_WITH_LINK,
+      DriveApp.Permission.VIEW
+    );
+
+    const imageId = "IMG-" + Utilities.getUuid();
+    const ownerToken = createImageOwnerToken_();
+
+    const imageUrl =
+      "https://drive.google.com/uc?export=view&id=" +
+      file.getId();
+
+    const sheets = getImageSystemSheets();
+    const lock = LockService.getScriptLock();
+
+    try {
+      lock.waitLock(10000);
+
+      // บันทึกภาพและเจ้าของภาพ
+      sheets.images.appendRow([
+        imageId,
+        placeId,
+        imageUrl,
+        "GUEST",
+        "APPROVED",
+        "GUEST",
+        String(caption || "").slice(0, 300),
+        new Date()
+      ]);
+
+      sheets.owners.appendRow([
+        imageId,
+        hashImageOwnerToken_(ownerToken),
+        new Date()
+      ]);
+
+      sheets.activities.appendRow([
+        "ACT-" + Utilities.getUuid(),
+        imageId,
+        placeId,
+        "UPLOAD",
+        "Guest uploaded image",
+        new Date()
+      ]);
+
+      cache.put(cacheKey, String(currentCount + 1), 21600);
+
+    } finally {
+      lock.releaseLock();
+    }
+
+    // ส่ง Owner Token กลับเพียงครั้งเดียว
+    return {
+      success: true,
+      imageId: imageId,
+      imageUrl: imageUrl,
+      ownerToken: ownerToken,
+      message: "ส่งภาพสำเร็จ ขอบคุณที่แบ่งปันภาพกับเรา"
+    };
+
+  } catch (error) {
+    // หากบันทึกข้อมูลไม่สำเร็จ ให้นำไฟล์ที่สร้างไปถังขยะ
+    try {
+      file.setTrashed(true);
+    } catch (trashError) {
+      Logger.log("Cleanup error: " + trashError.message);
+    }
+
+    throw new Error("อัปโหลดไม่สำเร็จ: " + error.message);
+  }
+}
