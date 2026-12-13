@@ -128,7 +128,8 @@ const IMAGE_SYSTEM_CONFIG = {
   PLACE_SHEET: "ชีต1",
   IMAGE_SHEET: "PlaceImages",
   REPORT_SHEET: "ImageReports",
-  ACTIVITY_SHEET: "ImageActivity"
+  ACTIVITY_SHEET: "ImageActivity",
+  OWNER_SHEET: "ImageOwners"
 };
 
 
@@ -138,11 +139,12 @@ function testImageSystemConnection() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
   const requiredSheets = [
-    IMAGE_SYSTEM_CONFIG.PLACE_SHEET,
-    IMAGE_SYSTEM_CONFIG.IMAGE_SHEET,
-    IMAGE_SYSTEM_CONFIG.REPORT_SHEET,
-    IMAGE_SYSTEM_CONFIG.ACTIVITY_SHEET
-  ];
+  IMAGE_SYSTEM_CONFIG.PLACE_SHEET,
+  IMAGE_SYSTEM_CONFIG.IMAGE_SHEET,
+  IMAGE_SYSTEM_CONFIG.REPORT_SHEET,
+  IMAGE_SYSTEM_CONFIG.ACTIVITY_SHEET,
+  IMAGE_SYSTEM_CONFIG.OWNER_SHEET
+];
 
   const requiredFolders = [
     IMAGE_SYSTEM_CONFIG.ADMIN_FOLDER_ID,
@@ -196,18 +198,20 @@ function requestDrivePermission() {
 function getImageSystemSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  const imageSheet = ss.getSheetByName("PlaceImages");
-  const reportSheet = ss.getSheetByName("ImageReports");
-  const activitySheet = ss.getSheetByName("ImageActivity");
+  const imageSheet = ss.getSheetByName(IMAGE_SYSTEM_CONFIG.IMAGE_SHEET);
+  const reportSheet = ss.getSheetByName(IMAGE_SYSTEM_CONFIG.REPORT_SHEET);
+  const activitySheet = ss.getSheetByName(IMAGE_SYSTEM_CONFIG.ACTIVITY_SHEET);
+  const ownerSheet = ss.getSheetByName(IMAGE_SYSTEM_CONFIG.OWNER_SHEET);
 
-  if (!imageSheet || !reportSheet || !activitySheet) {
+  if (!imageSheet || !reportSheet || !activitySheet || !ownerSheet) {
     throw new Error("ไม่พบชีตสำหรับระบบภาพ กรุณาตรวจสอบชื่อแท็บ");
   }
 
   return {
     images: imageSheet,
     reports: reportSheet,
-    activities: activitySheet
+    activities: activitySheet,
+    owners: ownerSheet
   };
 }
 
@@ -591,4 +595,77 @@ function testDriveCreatePermission() {
   testFile.setTrashed(true);
 
   Logger.log("SUCCESS - Test file moved to trash");
+}
+
+
+// ==========================================
+// IMAGE SYSTEM - STEP 5
+// IMAGE OWNER TOKEN SYSTEM
+// ==========================================
+
+// สร้างกุญแจลับสำหรับเจ้าของรูป
+function createImageOwnerToken_() {
+  return Utilities.getUuid() + "-" + Utilities.getUuid();
+}
+
+
+// แปลงกุญแจลับเป็น Hash ก่อนจัดเก็บ
+function hashImageOwnerToken_(token) {
+  return Utilities.base64Encode(
+    Utilities.computeDigest(
+      Utilities.DigestAlgorithm.SHA_256,
+      String(token),
+      Utilities.Charset.UTF_8
+    )
+  );
+}
+
+
+// บันทึกสิทธิ์เจ้าของภาพ
+function saveImageOwner_(imageId, token) {
+  if (!imageId || !token) {
+    throw new Error("ข้อมูลเจ้าของภาพไม่ครบ");
+  }
+
+  const sheets = getImageSystemSheets();
+  const ownerSheet = sheets.owners;
+
+  if (!ownerSheet) {
+    throw new Error("ไม่พบชีต ImageOwners");
+  }
+
+  ownerSheet.appendRow([
+    imageId,
+    hashImageOwnerToken_(token),
+    new Date()
+  ]);
+
+  return true;
+}
+
+
+// ตรวจสอบว่า Token เป็นของรูปภาพนี้จริงหรือไม่
+function verifyImageOwner_(imageId, token) {
+  if (!imageId || !token) {
+    return false;
+  }
+
+  const sheets = getImageSystemSheets();
+  const ownerSheet = sheets.owners;
+  const lastRow = ownerSheet.getLastRow();
+
+  if (lastRow < 2) {
+    return false;
+  }
+
+  const records = ownerSheet
+    .getRange(2, 1, lastRow - 1, 2)
+    .getDisplayValues();
+
+  const inputHash = hashImageOwnerToken_(token);
+
+  return records.some(row =>
+    String(row[0]).trim() === String(imageId).trim() &&
+    row[1] === inputHash
+  );
 }
