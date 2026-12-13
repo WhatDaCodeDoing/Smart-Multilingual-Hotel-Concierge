@@ -572,21 +572,24 @@
 
     <!-- PLACE IMAGE GALLERY -->
     
+
 <!-- SHARE YOUR MOMENT -->
 <div id="guestUploadSection"
   style="margin:25px 0;padding:18px;
   background:#f6f7f5;border-radius:14px;
   border:1px solid #e2e8e3;">
 
-  <h3 style="color:#244b3b;margin-top:0;">
-    📸 Share Your Moment
+  <h3 id="guestUploadTitle"
+    style="color:#244b3b;margin-top:0;">
+    แบ่งปันช่วงเวลาของคุณ
   </h3>
 
-  <p style="font-size:14px;color:#666;">
+  <p id="guestUploadDescription"
+    style="font-size:14px;color:#666;">
     แบ่งปันภาพความประทับใจของคุณกับสถานที่แห่งนี้
   </p>
 
-  <label for="guestImageFile">
+  <label id="guestImageLabel" for="guestImageFile">
     เลือกรูปภาพ
   </label>
 
@@ -596,7 +599,8 @@
     accept="image/jpeg,image/png,image/webp"
     style="width:100%;padding:12px 0;">
 
-  <label for="guestImageCaption">
+  <label id="guestCaptionLabel"
+    for="guestImageCaption">
     คำบรรยายภาพ
   </label>
 
@@ -617,13 +621,89 @@
     background:#244b3b;color:white;
     border:0;border-radius:25px;
     font-weight:bold;">
-    Share Photo
+    ส่งภาพ
   </button>
 
   <p id="guestUploadStatus"
     style="font-size:14px;line-height:1.6;">
   </p>
 </div>
+
+    
+// ==========================================
+// SHARE YOUR MOMENT - MULTILINGUAL
+// ==========================================
+
+const guestUploadTranslations = {
+  th: {
+    title: "แบ่งปันช่วงเวลาของคุณ",
+    description: "แบ่งปันภาพความประทับใจของคุณกับสถานที่แห่งนี้",
+    imageLabel: "เลือกรูปภาพ",
+    captionLabel: "คำบรรยายภาพ",
+    placeholder: "เล่าความประทับใจของคุณ...",
+    button: "ส่งภาพ",
+    chooseFile: "กรุณาเลือกรูปภาพก่อน",
+    noPlace: "กรุณาเลือกสถานที่ก่อนส่งภาพ",
+    invalidType: "รองรับเฉพาะ JPG, PNG และ WEBP",
+    tooLarge: "รูปภาพต้องมีขนาดไม่เกิน 5 MB",
+    uploading: "กำลังส่งภาพ...",
+    success: "ส่งภาพสำเร็จแล้ว ขอบคุณที่แบ่งปันโมเมนต์กับเรา ❤️",
+    failed: "ส่งภาพไม่สำเร็จ: ",
+    readError: "ไม่สามารถอ่านไฟล์รูปภาพได้"
+  },
+
+  en: {
+    title: "Share Your Moment",
+    description: "Share your memorable moments at this place.",
+    imageLabel: "Choose a photo",
+    captionLabel: "Photo caption",
+    placeholder: "Tell us about your experience...",
+    button: "Share Photo",
+    chooseFile: "Please choose a photo first.",
+    noPlace: "Please select a place first.",
+    invalidType: "Only JPG, PNG and WEBP are supported.",
+    tooLarge: "Image size must not exceed 5 MB.",
+    uploading: "Uploading your photo...",
+    success: "Photo shared successfully. Thank you for sharing! ❤️",
+    failed: "Upload failed: ",
+    readError: "Unable to read the image file."
+  },
+
+  ja: {
+    title: "思い出をシェア",
+    description: "この場所での素敵な思い出を写真でシェアしましょう。",
+    imageLabel: "写真を選択",
+    captionLabel: "写真の説明",
+    placeholder: "感想や思い出を入力してください...",
+    button: "写真を投稿",
+    chooseFile: "写真を選択してください。",
+    noPlace: "先に場所を選択してください。",
+    invalidType: "JPG、PNG、WEBP形式のみ対応しています。",
+    tooLarge: "画像サイズは5MB以下にしてください。",
+    uploading: "写真をアップロードしています...",
+    success: "写真を投稿しました。ありがとうございます！❤️",
+    failed: "アップロードに失敗しました: ",
+    readError: "画像ファイルを読み込めませんでした。"
+  }
+};
+
+
+function updateGuestUploadLanguage() {
+  const lang =
+    typeof currentLanguage !== "undefined"
+      ? currentLanguage
+      : "th";
+
+  const t = guestUploadTranslations[lang] ||
+            guestUploadTranslations.th;
+
+  document.getElementById("guestUploadTitle").textContent = t.title;
+  document.getElementById("guestUploadDescription").textContent = t.description;
+  document.getElementById("guestImageLabel").textContent = t.imageLabel;
+  document.getElementById("guestCaptionLabel").textContent = t.captionLabel;
+  document.getElementById("guestImageCaption").placeholder = t.placeholder;
+  document.getElementById("guestUploadButton").textContent = t.button;
+}
 
 
     <p id="detailDistance"></p>
