@@ -1287,6 +1287,79 @@ document.getElementById("placeModal").style.display = "block";
 loadPlaceGallery(place.id);
 }
 
+
+// ==========================================
+// PLACE IMAGE GALLERY
+// ==========================================
+
+function loadPlaceGallery(placeId) {
+  const gallery = document.getElementById("detailGallery");
+
+  if (!gallery) return;
+
+  gallery.innerHTML = "กำลังโหลดรูปภาพ...";
+
+  google.script.run
+    .withSuccessHandler(function(images) {
+
+      gallery.innerHTML = "";
+
+      if (!images || images.length === 0) {
+        gallery.textContent =
+          currentLanguage === "ja" ? "写真はまだありません" :
+          currentLanguage === "en" ? "No photos yet" :
+          "ยังไม่มีรูปภาพสำหรับสถานที่นี้";
+        return;
+      }
+
+      gallery.style.display = "grid";
+      gallery.style.gridTemplateColumns =
+        "repeat(auto-fill, minmax(130px, 1fr))";
+      gallery.style.gap = "10px";
+
+      images.forEach(function(item) {
+
+        const card = document.createElement("div");
+
+        const img = document.createElement("img");
+        // แปลง Google Drive URL เป็น Thumbnail URL
+const fileIdMatch = String(item.imageUrl).match(/[?&]id=([^&]+)/);
+
+img.src = fileIdMatch
+  ? "https://drive.google.com/thumbnail?id=" +
+    fileIdMatch[1] + "&sz=w1200"
+  : item.imageUrl;
+        img.alt = item.caption || "Place photo";
+        img.loading = "lazy";
+
+        img.style.width = "100%";
+        img.style.aspectRatio = "4 / 3";
+        img.style.objectFit = "cover";
+        img.style.borderRadius = "12px";
+        img.style.background = "#eaf1ec";
+
+        card.appendChild(img);
+
+        if (item.caption) {
+          const caption = document.createElement("p");
+          caption.textContent = item.caption;
+          caption.style.fontSize = "13px";
+          caption.style.margin = "5px 0";
+          card.appendChild(caption);
+        }
+
+        gallery.appendChild(card);
+      });
+
+    })
+    .withFailureHandler(function(error) {
+      gallery.textContent =
+        "ไม่สามารถโหลดรูปภาพได้: " + error.message;
+    })
+    .getPlaceImages(placeId);
+}
+
+    
 // ปิดหน้าต่างรายละเอียด
 function closePlaceDetails() {
   document.getElementById("placeModal").style.display = "none";
