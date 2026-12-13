@@ -669,3 +669,158 @@ function verifyImageOwner_(imageId, token) {
     row[1] === inputHash
   );
 }
+
+
+// ==========================================
+// IMAGE SYSTEM - STEP 6
+// ADMIN IMAGE DELETE
+// ==========================================
+
+function deleteImageByAdmin(imageId, adminPin) {
+  // ตรวจสอบ PIN ก่อนอนุญาตให้ลบ
+  verifyAdminUploadPin_(adminPin);
+
+  if (!imageId) {
+    throw new Error("ไม่พบ Image ID");
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const imageSheet = ss.getSheetByName("PlaceImages");
+  const activitySheet = ss.getSheetByName("ImageActivity");
+
+  if (!imageSheet || !activitySheet) {
+    throw new Error("ไม่พบชีตระบบภาพ");
+  }
+
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const lastRow = imageSheet.getLastRow();
+
+    if (lastRow < 2) {
+      throw new Error("ไม่พบข้อมูลรูปภาพ");
+    }
+
+    const records = imageSheet
+      .getRange(2, 1, lastRow - 1, 8)
+      .getDisplayValues();
+
+    const index = records.findIndex(row =>
+      String(row[0]).trim() === String(imageId).trim()
+    );
+
+    if (index === -1) {
+      throw new Error("ไม่พบรูปภาพนี้ในฐานข้อมูล");
+    }
+
+    const rowNumber = index + 2;
+    const record = records[index];
+
+    if (String(record[4]).toUpperCase() === "DELETED") {
+      throw new Error("รูปภาพนี้ถูกลบไปแล้ว");
+    }
+
+    // ดึง Google Drive File ID จาก URL
+    const match = String(record[2]).match(
+      /(?:[?&]id=|\/d\/)([a-zA-Z0-9_-]+)/
+    );
+
+    if (!match) {
+      throw new Error("ไม่สามารถอ่าน File ID ของรูปภาพได้");
+    }
+
+    const file = DriveApp.getFileById(match[1]);
+
+    // ตรวจสอบว่าไฟล์อยู่ในโฟลเดอร์รูปของระบบจริง
+    const parents = file.getParents();
+    let trustedFolder = false;
+
+    while (parents.hasNext()) {
+      const parentId = parents.next().getId();
+
+      if (
+        parentId === IMAGE_SYSTEM_CONFIG.ADMIN_FOLDER_ID ||
+        parentId === IMAGE_SYSTEM_CONFIG.GUEST_FOLDER_ID
+      ) {
+        trustedFolder = true;
+        break;
+      }
+    }
+
+    if (!trustedFolder) {
+      throw new Error("ไฟล์นี้ไม่ได้อยู่ในโฟลเดอร์ภาพของระบบ");
+    }
+
+    // ซ่อนภาพจาก Gallery ก่อน
+    imageSheet.getRange(rowNumber, 5).setValue("DELETED");
+
+    try {
+      // นำไฟล์จริงไปถังขยะ
+      file.setTrashed(true);
+    } catch (error) {
+      // หากลบไฟล์ไม่สำเร็จ ให้คืนสถานะเดิม
+      imageSheet.getRange(rowNumber, 5).setValue(record[4]);
+      throw new Error("ไม่สามารถลบไฟล์ใน Drive ได้: " + error.message);
+    }
+
+    // บันทึกประวัติ
+    activitySheet.appendRow([
+      "ACT-" + Utilities.getUuid(),
+      imageId,
+      record[1],
+      "DELETE",
+      "Admin deleted image",
+      new Date()
+    ]);
+
+    return {
+      success: true,
+      imageId: imageId,
+      message: "ลบรูปภาพสำเร็จ"
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+function getAllImagesForAdmin(adminPin) {
+  // ตรวจสอบ PIN ก่อนดูรายการรูป
+  verifyAdminUploadPin_(adminPin);
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const imageSheet = ss.getSheetByName("PlaceImages");
+
+  if (!imageSheet) {
+    throw new Error("ไม่พบชีต PlaceImages");
+  }
+
+  const lastRow = imageSheet.getLastRow();
+
+  if (lastRow < 2) {
+    return [];
+  }
+
+  const data = imageSheet
+    .getRange(2, 1, lastRow - 1, 8)
+    .getDisplayValues();
+
+  return data
+    .filter(row =>
+      row[0] &&
+      String(row[4]).toUpperCase() !== "DELETED"
+    )
+    .map(row => ({
+      imageId: row[0],
+      placeId: row[1],
+      imageUrl: row[2],
+      imageType: row[3],
+      status: row[4],
+      uploadedBy: row[5],
+      caption: row[6],
+      uploadedAt: row[7]
+    }));
+}
