@@ -629,8 +629,80 @@
   </p>
 </div>
 
-    
-// ==========================================
+  
+<hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
+
+<h3 style="color:#244b3b;">🖼️ จัดการรูปภาพทั้งหมด</h3>
+
+<button onclick="loadAdminImages()"
+  style="width:100%;padding:13px;
+  border:1px solid #244b3b;
+  border-radius:25px;background:white;
+  color:#244b3b;font-weight:bold;">
+  โหลดรายการรูปภาพ
+</button>
+
+<p id="adminImageListStatus"></p>
+
+<div id="adminImageList"
+  style="display:grid;grid-template-columns:
+  repeat(auto-fill,minmax(140px,1fr));
+  gap:12px;margin:15px 0;">
+</div>
+
+
+  <button onclick="closeAdminPanel()"
+    style="padding:10px 18px;border:1px solid #ccc;
+    border-radius:20px;background:white;">
+    กลับหน้าเว็บไซต์
+  </button>
+
+</section>
+
+  <footer>
+  The Grand Wipanan Residence
+
+  <div style="margin-top:15px;">
+    <button onclick="openAdminPanel()" 
+      style="padding:10px 18px;border:1px solid #244b3b;
+      border-radius:20px;background:white;color:#244b3b;">
+      ⚙️ ADMIN
+    </button>
+  </div>
+</footer>
+
+  <script>
+    let currentLanguage = "th";
+    const translations = {
+      th: {
+        subtitle: "คู่มือแนะนำสถานที่รอบโรงแรม",
+        welcomeTitle: "ยินดีต้อนรับ",
+        welcomeText: "ค้นหาสถานที่และบริการใกล้โรงแรมได้ที่นี่",
+        food: "อาหารและเครื่องดื่ม",
+        shopping: "ช้อปปิ้งและตลาด",
+        services: "บริการจำเป็น",
+        beauty: "ความงามและสุขภาพ"
+      },
+      en: {
+        subtitle: "Your guide to places around the hotel",
+        welcomeTitle: "Welcome",
+        welcomeText: "Explore places and services near the hotel",
+        food: "Food & Dining",
+        shopping: "Shopping & Markets",
+        services: "Essential Services",
+        beauty: "Beauty & Wellness"
+      },
+      ja: {
+        subtitle: "ホテル周辺のご案内",
+        welcomeTitle: "ようこそ",
+        welcomeText: "ホテル周辺の施設やお店を探しましょう",
+        food: "食事・飲食",
+        shopping: "ショッピング・市場",
+        services: "生活サービス",
+        beauty: "美容・ウェルネス"
+      }
+    };
+    // ==========================================
 // SHARE YOUR MOMENT - MULTILINGUAL
 // ==========================================
 
@@ -777,82 +849,9 @@ function updateGuestUploadLanguage() {
     Upload Image
   </button>
 
-  
-<hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
-
-<h3 style="color:#244b3b;">🖼️ จัดการรูปภาพทั้งหมด</h3>
-
-<button onclick="loadAdminImages()"
-  style="width:100%;padding:13px;
-  border:1px solid #244b3b;
-  border-radius:25px;background:white;
-  color:#244b3b;font-weight:bold;">
-  โหลดรายการรูปภาพ
-</button>
-
-<p id="adminImageListStatus"></p>
-
-<div id="adminImageList"
-  style="display:grid;grid-template-columns:
-  repeat(auto-fill,minmax(140px,1fr));
-  gap:12px;margin:15px 0;">
-</div>
-
-
-  <button onclick="closeAdminPanel()"
-    style="padding:10px 18px;border:1px solid #ccc;
-    border-radius:20px;background:white;">
-    กลับหน้าเว็บไซต์
-  </button>
-
-</section>
-
-  <footer>
-  The Grand Wipanan Residence
-
-  <div style="margin-top:15px;">
-    <button onclick="openAdminPanel()" 
-      style="padding:10px 18px;border:1px solid #244b3b;
-      border-radius:20px;background:white;color:#244b3b;">
-      ⚙️ ADMIN
-    </button>
-  </div>
-</footer>
-
-  <script>
-    let currentLanguage = "th";
-    const translations = {
-      th: {
-        subtitle: "คู่มือแนะนำสถานที่รอบโรงแรม",
-        welcomeTitle: "ยินดีต้อนรับ",
-        welcomeText: "ค้นหาสถานที่และบริการใกล้โรงแรมได้ที่นี่",
-        food: "อาหารและเครื่องดื่ม",
-        shopping: "ช้อปปิ้งและตลาด",
-        services: "บริการจำเป็น",
-        beauty: "ความงามและสุขภาพ"
-      },
-      en: {
-        subtitle: "Your guide to places around the hotel",
-        welcomeTitle: "Welcome",
-        welcomeText: "Explore places and services near the hotel",
-        food: "Food & Dining",
-        shopping: "Shopping & Markets",
-        services: "Essential Services",
-        beauty: "Beauty & Wellness"
-      },
-      ja: {
-        subtitle: "ホテル周辺のご案内",
-        welcomeTitle: "ようこそ",
-        welcomeText: "ホテル周辺の施設やお店を探しましょう",
-        food: "食事・飲食",
-        shopping: "ショッピング・市場",
-        services: "生活サービス",
-        beauty: "美容・ウェルネス"
-      }
-    };
-
      function changeLanguage(lang, button) {
       currentLanguage = lang;
+       updateGuestUploadLanguage();
       const words = translations[lang];
 
       Object.keys(words).forEach(key => {
@@ -1728,15 +1727,56 @@ function submitGuestImage() {
   const status = document.getElementById("guestUploadStatus");
   const button = document.getElementById("guestUploadButton");
 
+  const lang = ["th", "en", "ja"].includes(currentLanguage)
+    ? currentLanguage
+    : "th";
+
+  const messages = {
+    th: {
+      selectPlace: "กรุณาเลือกสถานที่ก่อนส่งภาพ",
+      selectFile: "กรุณาเลือกรูปภาพก่อน",
+      invalidType: "รองรับเฉพาะ JPG, PNG และ WEBP",
+      tooLarge: "รูปภาพต้องมีขนาดไม่เกิน 5 MB",
+      uploading: "กำลังส่งภาพไปยังโรงแรม...",
+      failed: "ไม่สามารถส่งภาพได้",
+      success: "ส่งภาพสำเร็จแล้ว ขอบคุณที่แบ่งปันโมเมนต์กับเรา ❤️",
+      error: "ส่งภาพไม่สำเร็จ: ",
+      readError: "ไม่สามารถอ่านไฟล์รูปภาพได้"
+    },
+    en: {
+      selectPlace: "Please select a place before uploading.",
+      selectFile: "Please choose an image first.",
+      invalidType: "Only JPG, PNG, and WEBP images are supported.",
+      tooLarge: "Image size must not exceed 5 MB.",
+      uploading: "Uploading your photo to the hotel...",
+      failed: "Unable to upload the image.",
+      success: "Photo uploaded successfully! Thank you for sharing your moment with us ❤️",
+      error: "Upload failed: ",
+      readError: "Unable to read the image file."
+    },
+    ja: {
+      selectPlace: "写真を投稿する前に場所を選択してください。",
+      selectFile: "写真を選択してください。",
+      invalidType: "JPG、PNG、WEBP形式の画像のみ対応しています。",
+      tooLarge: "画像サイズは5MB以下にしてください。",
+      uploading: "ホテルに写真をアップロードしています...",
+      failed: "写真をアップロードできませんでした。",
+      success: "写真を投稿しました！思い出を共有していただきありがとうございます ❤️",
+      error: "アップロードに失敗しました：",
+      readError: "画像ファイルを読み込めませんでした。"
+    }
+  };
+
+  const t = messages[lang];
   const file = fileInput.files[0];
 
   if (!selectedPlace || !selectedPlace.id) {
-    status.textContent = "กรุณาเลือกสถานที่ก่อนส่งภาพ";
+    status.textContent = t.selectPlace;
     return;
   }
 
   if (!file) {
-    status.textContent = "กรุณาเลือกรูปภาพก่อน";
+    status.textContent = t.selectFile;
     return;
   }
 
@@ -1747,12 +1787,12 @@ function submitGuestImage() {
   ];
 
   if (!allowedTypes.includes(file.type)) {
-    status.textContent = "รองรับเฉพาะ JPG, PNG และ WEBP";
+    status.textContent = t.invalidType;
     return;
   }
 
   if (file.size > 5 * 1024 * 1024) {
-    status.textContent = "รูปภาพต้องมีขนาดไม่เกิน 5 MB";
+    status.textContent = t.tooLarge;
     return;
   }
 
@@ -1761,7 +1801,7 @@ function submitGuestImage() {
   const sessionId = getGuestSessionId();
 
   button.disabled = true;
-  status.textContent = "กำลังส่งภาพไปยังโรงแรม...";
+  status.textContent = t.uploading;
 
   const reader = new FileReader();
 
@@ -1771,11 +1811,10 @@ function submitGuestImage() {
         button.disabled = false;
 
         if (!result || !result.success) {
-          status.textContent = "ไม่สามารถส่งภาพได้";
+          status.textContent = t.failed;
           return;
         }
 
-        // เก็บ Owner Token ของภาพนี้ในเบราว์เซอร์
         const ownerKey = "imageOwner_" + result.imageId;
 
         localStorage.setItem(
@@ -1786,16 +1825,14 @@ function submitGuestImage() {
         fileInput.value = "";
         captionInput.value = "";
 
-        status.textContent =
-          "ส่งภาพสำเร็จแล้ว ขอบคุณที่แบ่งปันโมเมนต์กับเรา ❤️";
+        status.textContent = t.success;
 
-        // โหลด Gallery ใหม่เพื่อแสดงภาพที่เพิ่งส่ง
         loadPlaceGallery(placeId);
       })
       .withFailureHandler(function(error) {
         button.disabled = false;
         status.textContent =
-          "ส่งภาพไม่สำเร็จ: " + error.message;
+          t.error + (error && error.message ? error.message : "Unknown error");
       })
       .uploadGuestImage(
         placeId,
@@ -1808,7 +1845,7 @@ function submitGuestImage() {
 
   reader.onerror = function() {
     button.disabled = false;
-    status.textContent = "ไม่สามารถอ่านไฟล์รูปภาพได้";
+    status.textContent = t.readError;
   };
 
   reader.readAsDataURL(file);
