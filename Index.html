@@ -571,9 +571,60 @@
     <p id="detailCategory"></p>
 
     <!-- PLACE IMAGE GALLERY -->
-    <div id="detailGallery"
-      style="margin:15px 0;">
-    </div>
+    
+<!-- SHARE YOUR MOMENT -->
+<div id="guestUploadSection"
+  style="margin:25px 0;padding:18px;
+  background:#f6f7f5;border-radius:14px;
+  border:1px solid #e2e8e3;">
+
+  <h3 style="color:#244b3b;margin-top:0;">
+    📸 Share Your Moment
+  </h3>
+
+  <p style="font-size:14px;color:#666;">
+    แบ่งปันภาพความประทับใจของคุณกับสถานที่แห่งนี้
+  </p>
+
+  <label for="guestImageFile">
+    เลือกรูปภาพ
+  </label>
+
+  <input
+    type="file"
+    id="guestImageFile"
+    accept="image/jpeg,image/png,image/webp"
+    style="width:100%;padding:12px 0;">
+
+  <label for="guestImageCaption">
+    คำบรรยายภาพ
+  </label>
+
+  <textarea
+    id="guestImageCaption"
+    rows="3"
+    maxlength="300"
+    placeholder="เล่าความประทับใจของคุณ..."
+    style="width:100%;padding:12px;
+    margin:8px 0;border:1px solid #ddd;
+    border-radius:10px;resize:vertical;">
+  </textarea>
+
+  <button
+    id="guestUploadButton"
+    onclick="submitGuestImage()"
+    style="width:100%;padding:14px;
+    background:#244b3b;color:white;
+    border:0;border-radius:25px;
+    font-weight:bold;">
+    Share Photo
+  </button>
+
+  <p id="guestUploadStatus"
+    style="font-size:14px;line-height:1.6;">
+  </p>
+</div>
+
 
     <p id="detailDistance"></p>
     <p id="detailAddress"></p>
@@ -1572,6 +1623,118 @@ function submitAdminImage() {
 }
 
 
+// ==========================================
+// GUEST IMAGE UPLOAD - FRONTEND
+// ==========================================
+
+function getGuestSessionId() {
+  let sessionId = localStorage.getItem("guestSessionId");
+
+  if (!sessionId) {
+    sessionId = (
+      crypto.randomUUID() + crypto.randomUUID()
+    ).replace(/-/g, "");
+
+    localStorage.setItem("guestSessionId", sessionId);
+  }
+
+  return sessionId;
+}
+
+
+function submitGuestImage() {
+  const fileInput = document.getElementById("guestImageFile");
+  const captionInput = document.getElementById("guestImageCaption");
+  const status = document.getElementById("guestUploadStatus");
+  const button = document.getElementById("guestUploadButton");
+
+  const file = fileInput.files[0];
+
+  if (!selectedPlace || !selectedPlace.id) {
+    status.textContent = "กรุณาเลือกสถานที่ก่อนส่งภาพ";
+    return;
+  }
+
+  if (!file) {
+    status.textContent = "กรุณาเลือกรูปภาพก่อน";
+    return;
+  }
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    status.textContent = "รองรับเฉพาะ JPG, PNG และ WEBP";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    status.textContent = "รูปภาพต้องมีขนาดไม่เกิน 5 MB";
+    return;
+  }
+
+  const placeId = selectedPlace.id;
+  const caption = captionInput.value.trim();
+  const sessionId = getGuestSessionId();
+
+  button.disabled = true;
+  status.textContent = "กำลังส่งภาพไปยังโรงแรม...";
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+
+        if (!result || !result.success) {
+          status.textContent = "ไม่สามารถส่งภาพได้";
+          return;
+        }
+
+        // เก็บ Owner Token ของภาพนี้ในเบราว์เซอร์
+        const ownerKey = "imageOwner_" + result.imageId;
+
+        localStorage.setItem(
+          ownerKey,
+          result.ownerToken
+        );
+
+        fileInput.value = "";
+        captionInput.value = "";
+
+        status.textContent =
+          "ส่งภาพสำเร็จแล้ว ขอบคุณที่แบ่งปันโมเมนต์กับเรา ❤️";
+
+        // โหลด Gallery ใหม่เพื่อแสดงภาพที่เพิ่งส่ง
+        loadPlaceGallery(placeId);
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        status.textContent =
+          "ส่งภาพไม่สำเร็จ: " + error.message;
+      })
+      .uploadGuestImage(
+        placeId,
+        event.target.result,
+        file.name,
+        caption,
+        sessionId
+      );
+  };
+
+  reader.onerror = function() {
+    button.disabled = false;
+    status.textContent = "ไม่สามารถอ่านไฟล์รูปภาพได้";
+  };
+
+  reader.readAsDataURL(file);
+}
+
+    
 // ==========================================
 // ADMIN IMAGE MANAGER - LOAD & DELETE
 // ==========================================
