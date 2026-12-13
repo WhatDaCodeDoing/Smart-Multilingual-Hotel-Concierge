@@ -646,7 +646,27 @@
     Upload Image
   </button>
 
-  <p id="adminUploadStatus"></p>
+  
+<hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
+
+<h3 style="color:#244b3b;">🖼️ จัดการรูปภาพทั้งหมด</h3>
+
+<button onclick="loadAdminImages()"
+  style="width:100%;padding:13px;
+  border:1px solid #244b3b;
+  border-radius:25px;background:white;
+  color:#244b3b;font-weight:bold;">
+  โหลดรายการรูปภาพ
+</button>
+
+<p id="adminImageListStatus"></p>
+
+<div id="adminImageList"
+  style="display:grid;grid-template-columns:
+  repeat(auto-fill,minmax(140px,1fr));
+  gap:12px;margin:15px 0;">
+</div>
+
 
   <button onclick="closeAdminPanel()"
     style="padding:10px 18px;border:1px solid #ccc;
@@ -1551,6 +1571,112 @@ function submitAdminImage() {
   reader.readAsDataURL(file);
 }
 
+
+// ==========================================
+// ADMIN IMAGE MANAGER - LOAD & DELETE
+// ==========================================
+
+function loadAdminImages() {
+  const pin = document.getElementById("adminUploadPin").value;
+  const status = document.getElementById("adminImageListStatus");
+  const container = document.getElementById("adminImageList");
+
+  if (!pin) {
+    status.textContent = "กรุณากรอก ADMIN PIN ก่อน";
+    return;
+  }
+
+  status.textContent = "กำลังโหลดรูปภาพ...";
+  container.innerHTML = "";
+
+  google.script.run
+    .withSuccessHandler(function(images) {
+      container.innerHTML = "";
+
+      if (!images || images.length === 0) {
+        status.textContent = "ยังไม่มีรูปภาพในระบบ";
+        return;
+      }
+
+      status.textContent = "พบรูปภาพ " + images.length + " ภาพ";
+
+      images.forEach(function(item) {
+        const card = document.createElement("div");
+        card.style.cssText =
+          "border:1px solid #ddd;border-radius:12px;" +
+          "padding:10px;background:#fff;";
+
+        const img = document.createElement("img");
+        const match = String(item.imageUrl).match(/[?&]id=([^&]+)/);
+
+        img.src = match
+          ? "https://drive.google.com/thumbnail?id=" +
+            match[1] + "&sz=w600"
+          : item.imageUrl;
+
+        img.style.cssText =
+          "width:100%;aspect-ratio:4/3;object-fit:cover;" +
+          "border-radius:8px;";
+
+        const info = document.createElement("p");
+        info.style.cssText = "font-size:13px;line-height:1.6;";
+        info.textContent =
+          item.placeId + " | " + item.imageType +
+          " | " + item.status +
+          (item.caption ? " | " + item.caption : "");
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "ลบรูปภาพ";
+        deleteButton.style.cssText =
+          "width:100%;padding:10px;background:#a83232;" +
+          "color:white;border:0;border-radius:20px;";
+
+        deleteButton.onclick = function() {
+          deleteAdminImage(item.imageId, card);
+        };
+
+        card.appendChild(img);
+        card.appendChild(info);
+        card.appendChild(deleteButton);
+
+        container.appendChild(card);
+      });
+    })
+    .withFailureHandler(function(error) {
+      status.textContent = "โหลดไม่สำเร็จ: " + error.message;
+    })
+    .getAllImagesForAdmin(pin);
+}
+
+
+// ลบรูปภาพโดย ADMIN
+function deleteAdminImage(imageId, card) {
+  const pin = document.getElementById("adminUploadPin").value;
+  const status = document.getElementById("adminImageListStatus");
+
+  if (!pin) {
+    status.textContent = "กรุณากรอก ADMIN PIN ก่อน";
+    return;
+  }
+
+  if (!confirm("ยืนยันลบรูปภาพนี้หรือไม่?")) {
+    return;
+  }
+
+  status.textContent = "กำลังลบรูปภาพ...";
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      card.remove();
+      status.textContent = result.message;
+    })
+    .withFailureHandler(function(error) {
+      status.textContent = "ลบไม่สำเร็จ: " + error.message;
+    })
+    .deleteImageByAdmin(imageId, pin);
+}
+
+    
   </script>
 
 </body>
