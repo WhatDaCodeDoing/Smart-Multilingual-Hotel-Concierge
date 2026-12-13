@@ -629,6 +629,31 @@
   </p>
 </div>
 
+    <p id="detailDistance"></p>
+    <p id="detailAddress"></p>
+
+    <h3 id="detailHoursTitle"></h3>
+    <div id="detailHours"></div>
+
+    <h3 id="detailDescriptionTitle"></h3>
+    <p id="detailDescription"></p>
+
+    <p id="detailPrice"></p>
+    <p id="detailPhone"></p>
+
+    <a id="detailMapsLink"
+      href="#"
+      target="_blank">
+      Open Google Maps
+    </a>
+
+    <a id="detailCallLink"
+      href="#">
+      Call
+    </a>
+
+  </div>
+</div>
   
 <hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
 
@@ -671,6 +696,53 @@
   </div>
 </footer>
 
+<!-- ADMIN IMAGE MANAGER -->
+<section id="adminPanel" style="
+  display:none;
+  background:white;
+  border:1px solid #dce5de;
+  border-radius:16px;
+  padding:22px;
+  margin:25px auto;
+  max-width:600px;
+">
+
+  <h2 style="color:#244b3b;">⚙️ ADMIN IMAGE MANAGER</h2>
+  <p>จัดการรูปภาพสถานที่</p>
+
+  <label for="adminPlaceSelect">เลือกสถานที่</label>
+  <select id="adminPlaceSelect"
+    style="width:100%;padding:12px;margin:10px 0;">
+    <option value="">กำลังโหลดสถานที่...</option>
+  </select>
+
+  <label for="adminImageFile">เลือกรูปจากเครื่อง</label>
+  <input type="file"
+    id="adminImageFile"
+    accept="image/jpeg,image/png,image/webp"
+    style="width:100%;padding:12px;margin:10px 0;">
+
+  <label for="adminImageCaption">คำบรรยายภาพ</label>
+  <textarea id="adminImageCaption"
+    placeholder="คำบรรยายภาพ..."
+    style="width:100%;padding:12px;margin:10px 0;"></textarea>
+
+  <label for="adminUploadPin">ADMIN PIN</label>
+  <input type="password"
+    id="adminUploadPin"
+    autocomplete="current-password"
+    placeholder="กรอกรหัส ADMIN"
+    style="width:100%;padding:12px;margin:10px 0;">
+
+  <button onclick="submitAdminImage()"
+    style="width:100%;padding:14px;border:0;
+    border-radius:25px;background:#244b3b;
+    color:white;font-weight:bold;">
+    Upload Image
+  </button>
+      <p id="adminUploadStatus"></p>
+      </section>
+    
   <script>
     let currentLanguage = "th";
     const translations = {
@@ -776,78 +848,7 @@ function updateGuestUploadLanguage() {
   document.getElementById("guestImageCaption").placeholder = t.placeholder;
   document.getElementById("guestUploadButton").textContent = t.button;
 }
-
-
-    <p id="detailDistance"></p>
-    <p id="detailAddress"></p>
-
-    <h3 id="detailHoursTitle"></h3>
-    <div id="detailHours"></div>
-
-    <h3 id="detailDescriptionTitle"></h3>
-    <p id="detailDescription"></p>
-
-    <p id="detailPrice"></p>
-    <p id="detailPhone"></p>
-
-    <a id="detailMapsLink"
-      href="#"
-      target="_blank">
-      Open Google Maps
-    </a>
-
-    <a id="detailCallLink"
-      href="#">
-      Call
-    </a>
-
-  </div>
-</div>
-    
-<!-- ADMIN IMAGE MANAGER -->
-<section id="adminPanel" style="
-  display:none;
-  background:white;
-  border:1px solid #dce5de;
-  border-radius:16px;
-  padding:22px;
-  margin:25px auto;
-  max-width:600px;
-">
-
-  <h2 style="color:#244b3b;">⚙️ ADMIN IMAGE MANAGER</h2>
-  <p>จัดการรูปภาพสถานที่</p>
-
-  <label for="adminPlaceSelect">เลือกสถานที่</label>
-  <select id="adminPlaceSelect"
-    style="width:100%;padding:12px;margin:10px 0;">
-    <option value="">กำลังโหลดสถานที่...</option>
-  </select>
-
-  <label for="adminImageFile">เลือกรูปจากเครื่อง</label>
-  <input type="file"
-    id="adminImageFile"
-    accept="image/jpeg,image/png,image/webp"
-    style="width:100%;padding:12px;margin:10px 0;">
-
-  <label for="adminImageCaption">คำบรรยายภาพ</label>
-  <textarea id="adminImageCaption"
-    placeholder="คำบรรยายภาพ..."
-    style="width:100%;padding:12px;margin:10px 0;"></textarea>
-
-  <label for="adminUploadPin">ADMIN PIN</label>
-  <input type="password"
-    id="adminUploadPin"
-    autocomplete="current-password"
-    placeholder="กรอกรหัส ADMIN"
-    style="width:100%;padding:12px;margin:10px 0;">
-
-  <button onclick="submitAdminImage()"
-    style="width:100%;padding:14px;border:0;
-    border-radius:25px;background:#244b3b;
-    color:white;font-weight:bold;">
-    Upload Image
-  </button>
+   
 
      function changeLanguage(lang, button) {
       currentLanguage = lang;
