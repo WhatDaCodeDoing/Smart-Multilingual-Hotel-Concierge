@@ -956,9 +956,52 @@ function updateGuestUploadLanguage() {
 }
    
 
+// ==========================================
+// PLACE GALLERY - MULTILINGUAL
+// ==========================================
+
+const galleryTranslations = {
+  th: {
+    title: "📸 รูปภาพสถานที่",
+    subtitle: "ภาพบรรยากาศจากสถานที่แห่งนี้",
+    loading: "กำลังโหลดรูปภาพ...",
+    empty: "ยังไม่มีรูปภาพสำหรับสถานที่นี้"
+  },
+  en: {
+    title: "📸 Place Photos",
+    subtitle: "Photos and atmosphere of this place",
+    loading: "Loading photos...",
+    empty: "No photos available for this place yet."
+  },
+  ja: {
+    title: "📸 場所の写真",
+    subtitle: "この場所の雰囲気や風景",
+    loading: "写真を読み込んでいます...",
+    empty: "この場所の写真はまだありません。"
+  }
+};
+
+function updateGalleryLanguage() {
+  const t = galleryTranslations[currentLanguage] ||
+            galleryTranslations.th;
+
+  const title = document.getElementById("detailGalleryTitle");
+  const subtitle = document.getElementById("detailGallerySubtitle");
+  const gallery = document.getElementById("detailGallery");
+
+  if (title) title.textContent = t.title;
+  if (subtitle) subtitle.textContent = t.subtitle;
+
+  if (gallery && gallery.dataset.loading === "true") {
+    gallery.textContent = t.loading;
+  }
+}
+
+    
      function changeLanguage(lang, button) {
       currentLanguage = lang;
        updateGuestUploadLanguage();
+       updateGalleryLanguage();
       const words = translations[lang];
 
       Object.keys(words).forEach(key => {
@@ -1554,12 +1597,15 @@ function loadPlaceGallery(placeId) {
 
   if (!gallery) return;
 
-  gallery.innerHTML = "กำลังโหลดรูปภาพ...";
+  gallery.dataset.loading = "true";
+gallery.textContent =
+  galleryTranslations[currentLanguage].loading;
 
   google.script.run
     .withSuccessHandler(function(images) {
 
       gallery.innerHTML = "";
+      gallery.dataset.loading = "false";
 
       if (!images || images.length === 0) {
         gallery.textContent =
