@@ -138,7 +138,7 @@ function testImageSystemConnection() {
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  const requiredSheets = [
+ const requiredSheets = [
   IMAGE_SYSTEM_CONFIG.PLACE_SHEET,
   IMAGE_SYSTEM_CONFIG.IMAGE_SHEET,
   IMAGE_SYSTEM_CONFIG.REPORT_SHEET,
@@ -389,7 +389,7 @@ function testAdminImageUpload_() {
   const base64Data = Utilities.base64Encode(blob.getBytes());
 
   const result = uploadAdminImage_(
-    "ใส่ Place ID จริงตรงนี้",
+    "P001",
     base64Data,
     mimeType,
     "admin-test-image",
