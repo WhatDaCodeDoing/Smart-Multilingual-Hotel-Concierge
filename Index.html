@@ -938,21 +938,40 @@ const guestUploadTranslations = {
 };
 
 
+
 function updateGuestUploadLanguage() {
-  const lang =
-    typeof currentLanguage !== "undefined"
-      ? currentLanguage
-      : "th";
+  const lang = ["th", "en", "ja"].includes(currentLanguage)
+    ? currentLanguage
+    : "th";
 
-  const t = guestUploadTranslations[lang] ||
-            guestUploadTranslations.th;
+  const t = guestUploadTranslations[lang];
 
-  document.getElementById("guestUploadTitle").textContent = t.title;
-  document.getElementById("guestUploadDescription").textContent = t.description;
-  document.getElementById("guestImageLabel").textContent = t.imageLabel;
-  document.getElementById("guestCaptionLabel").textContent = t.captionLabel;
-  document.getElementById("guestImageCaption").placeholder = t.placeholder;
-  document.getElementById("guestUploadButton").textContent = t.button;
+  const elements = {
+    guestUploadTitle: t.title,
+    guestUploadDescription: t.description,
+    guestImageLabel: t.imageLabel,
+    guestCaptionLabel: t.captionLabel,
+    guestUploadButton: t.button
+  };
+
+  Object.entries(elements).forEach(([id, value]) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value;
+  });
+
+  const caption = document.getElementById("guestImageCaption");
+  if (caption) caption.placeholder = t.placeholder;
+
+  // ข้อความแจ้งเตือนและสถานะ
+  const status = document.getElementById("guestUploadStatus");
+
+  if (status && status.dataset.messageKey) {
+    status.textContent = t[status.dataset.messageKey] || "";
+  }
+
+  // ปุ่มเลือกไฟล์
+  const fileLabel = document.getElementById("guestFileButtonText");
+  if (fileLabel) fileLabel.textContent = t.imageLabel;
 }
 
 
@@ -1921,18 +1940,21 @@ function submitGuestImage() {
   };
 
   const t = messages[lang];
+  function showGuestStatus(messageKey) {
+  status.dataset.messageKey = messageKey;
+  status.textContent = messages[lang][messageKey];
+}
   const file = fileInput.files[0];
 
   if (!selectedPlace || !selectedPlace.id) {
-    status.textContent = t.selectPlace;
-    return;
-  }
+  showGuestStatus("selectPlace");
+  return;
+}
 
-  if (!file) {
-    status.textContent = t.selectFile;
-    return;
-  }
-
+if (!file) {
+  showGuestStatus("selectFile");
+  return;
+}
   const allowedTypes = [
     "image/jpeg",
     "image/png",
