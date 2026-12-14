@@ -324,6 +324,98 @@
     min-height: 46px;
   }
 
+
+/* =================================
+   PLACE IMAGE GALLERY
+================================= */
+
+.place-gallery-section {
+  width: 100%;
+  margin: 25px 0 35px;
+}
+
+.place-gallery-heading h3 {
+  font-size: clamp(20px, 2.5vw, 26px);
+  margin-bottom: 5px;
+  color: #244b3b;
+}
+
+.place-gallery-heading p {
+  color: #777;
+  margin-top: 0;
+}
+
+.place-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.place-gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #eaf1ec;
+  cursor: pointer;
+  transition: transform .2s;
+}
+
+.place-gallery img:hover {
+  transform: scale(1.02);
+}
+
+.gallery-loading {
+  grid-column: 1 / -1;
+  padding: 35px 15px;
+  text-align: center;
+  background: #f6f7f5;
+  border-radius: 14px;
+  color: #777;
+}
+
+@media (min-width: 900px) {
+  .place-modal-content {
+    max-width: 1000px;
+    padding: 30px;
+  }
+
+  .place-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .place-gallery img {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+@media (max-width: 600px) {
+  .place-modal {
+    padding: 5px;
+  }
+
+  .place-modal-content {
+    width: 100%;
+    max-height: 96vh;
+    margin: 5px auto;
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  .place-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .place-gallery img {
+    border-radius: 10px;
+  }
+}
+
+
   /* =================================
      9. FOOTER
   ================================= */
@@ -568,11 +660,24 @@
     <h2 id="detailName"></h2>
     <p id="detailCategory"></p>
 
-     <!-- PLACE IMAGE GALLERY -->
-<div id="detailGallery" class="detail-gallery">
-  <p>กำลังโหลดรูปภาพ...</p>
-</div>
     
+<!-- PLACE IMAGE GALLERY -->
+<section class="place-gallery-section">
+  <div class="place-gallery-heading">
+    <h3 id="detailGalleryTitle">📸 รูปภาพสถานที่</h3>
+    <p id="detailGallerySubtitle">
+      ภาพบรรยากาศจากสถานที่แห่งนี้
+    </p>
+  </div>
+
+  <div id="detailGallery" class="place-gallery">
+    <div class="gallery-loading">
+      กำลังโหลดรูปภาพ...
+    </div>
+  </div>
+</section>
+
+
 <!-- SHARE YOUR MOMENT -->
 <div id="guestUploadSection"
   style="margin:25px 0;padding:18px;
