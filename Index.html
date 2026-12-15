@@ -694,15 +694,32 @@
     แบ่งปันภาพความประทับใจของคุณกับสถานที่แห่งนี้
   </p>
 
-  <label id="guestImageLabel" for="guestImageFile">
-    เลือกรูปภาพ
-  </label>
+  
+<label id="guestImageLabel"
+  for="guestImageFile"
+  style="display:inline-block;
+  padding:10px 18px;
+  background:#244b3b;
+  color:white;
+  border-radius:20px;
+  cursor:pointer;
+  font-weight:bold;">
+  <span id="guestFileButtonText">เลือกรูปภาพ</span>
+</label>
 
-  <input
-    type="file"
-    id="guestImageFile"
-    accept="image/jpeg,image/png,image/webp"
-    style="width:100%;padding:12px 0;">
+<span id="guestFileName"
+  style="font-size:13px;color:#666;margin-left:8px;">
+  ยังไม่ได้เลือกไฟล์
+</span>
+
+<input
+  type="file"
+  id="guestImageFile"
+  accept="image/jpeg,image/png,image/webp"
+  style="position:absolute;
+  width:1px;height:1px;
+  opacity:0;overflow:hidden;">
+
 
   <label id="guestCaptionLabel"
     for="guestImageCaption">
@@ -899,7 +916,8 @@ const guestUploadTranslations = {
     uploading: "กำลังส่งภาพ...",
     success: "ส่งภาพสำเร็จแล้ว ขอบคุณที่แบ่งปันโมเมนต์กับเรา ❤️",
     failed: "ส่งภาพไม่สำเร็จ: ",
-    readError: "ไม่สามารถอ่านไฟล์รูปภาพได้"
+    readError: "ไม่สามารถอ่านไฟล์รูปภาพได้",
+    noFile: "ยังไม่ได้เลือกไฟล์",
   },
 
   en: {
@@ -916,7 +934,8 @@ const guestUploadTranslations = {
     uploading: "Uploading your photo...",
     success: "Photo shared successfully. Thank you for sharing! ❤️",
     failed: "Upload failed: ",
-    readError: "Unable to read the image file."
+    readError: "No file chosen",
+    noFile: "No file chosen",
   },
 
   ja: {
@@ -933,7 +952,8 @@ const guestUploadTranslations = {
     uploading: "写真をアップロードしています...",
     success: "写真を投稿しました。ありがとうございます！❤️",
     failed: "アップロードに失敗しました: ",
-    readError: "画像ファイルを読み込めませんでした。"
+    readError: "ファイルが選択されていません",
+    noFile: "ファイルが選択されていません",
   }
 };
 
@@ -949,7 +969,6 @@ function updateGuestUploadLanguage() {
   const elements = {
     guestUploadTitle: t.title,
     guestUploadDescription: t.description,
-    guestImageLabel: t.imageLabel,
     guestCaptionLabel: t.captionLabel,
     guestUploadButton: t.button
   };
@@ -972,6 +991,13 @@ function updateGuestUploadLanguage() {
   // ปุ่มเลือกไฟล์
   const fileLabel = document.getElementById("guestFileButtonText");
   if (fileLabel) fileLabel.textContent = t.imageLabel;
+  // เปลี่ยนข้อความเมื่อยังไม่ได้เลือกไฟล์
+const fileName = document.getElementById("guestFileName");
+const fileInput = document.getElementById("guestImageFile");
+
+if (fileName && fileInput && !fileInput.files.length) {
+  fileName.textContent = t.noFile;
+}
 }
 
 
@@ -1913,7 +1939,7 @@ function submitGuestImage() {
       failed: "ไม่สามารถส่งภาพได้",
       success: "ส่งภาพสำเร็จแล้ว ขอบคุณที่แบ่งปันโมเมนต์กับเรา ❤️",
       error: "ส่งภาพไม่สำเร็จ: ",
-      readError: "ไม่สามารถอ่านไฟล์รูปภาพได้"
+      readError: "ไม่สามารถอ่านไฟล์รูปภาพได้",
     },
     en: {
       selectPlace: "Please select a place before uploading.",
@@ -1924,7 +1950,7 @@ function submitGuestImage() {
       failed: "Unable to upload the image.",
       success: "Photo uploaded successfully! Thank you for sharing your moment with us ❤️",
       error: "Upload failed: ",
-      readError: "Unable to read the image file."
+      readError: "Unable to read the image file.",
     },
     ja: {
       selectPlace: "写真を投稿する前に場所を選択してください。",
@@ -1935,7 +1961,7 @@ function submitGuestImage() {
       failed: "写真をアップロードできませんでした。",
       success: "写真を投稿しました！思い出を共有していただきありがとうございます ❤️",
       error: "アップロードに失敗しました：",
-      readError: "画像ファイルを読み込めませんでした。"
+      readError: "画像ファイルを読み込めませんでした。",
     }
   };
 
@@ -1962,12 +1988,12 @@ if (!file) {
   ];
 
   if (!allowedTypes.includes(file.type)) {
-    status.textContent = t.invalidType;
+    showGuestStatus("invalidType");
     return;
   }
 
   if (file.size > 5 * 1024 * 1024) {
-    status.textContent = t.tooLarge;
+    showGuestStatus("tooLarge");
     return;
   }
 
@@ -1976,7 +2002,7 @@ if (!file) {
   const sessionId = getGuestSessionId();
 
   button.disabled = true;
-  status.textContent = t.uploading;
+  showGuestStatus("uploading");
 
   const reader = new FileReader();
 
@@ -2000,7 +2026,7 @@ if (!file) {
         fileInput.value = "";
         captionInput.value = "";
 
-        status.textContent = t.success;
+        showGuestStatus("success");
 
         loadPlaceGallery(placeId);
       })
@@ -2020,7 +2046,7 @@ if (!file) {
 
   reader.onerror = function() {
     button.disabled = false;
-    status.textContent = t.readError;
+    showGuestStatus("readError");
   };
 
   reader.readAsDataURL(file);
@@ -2131,7 +2157,32 @@ function deleteAdminImage(imageId, card) {
     .deleteImageByAdmin(imageId, pin);
 }
 
-    
+   // ==========================================
+// GUEST FILE NAME DISPLAY
+// ==========================================
+
+const guestFileInput = document.getElementById("guestImageFile");
+
+if (guestFileInput) {
+  guestFileInput.addEventListener("change", function() {
+
+    const lang = ["th", "en", "ja"].includes(currentLanguage)
+      ? currentLanguage
+      : "th";
+
+    const fileName = document.getElementById("guestFileName");
+
+    if (!fileName) return;
+
+    const file = this.files[0];
+
+    fileName.textContent = file
+      ? file.name
+      : guestUploadTranslations[lang].noFile;
+
+  });
+} 
+
   </script>
 
 </body>
