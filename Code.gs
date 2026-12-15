@@ -448,7 +448,6 @@ function verifyAdminUploadPin_(pin) {
 }
 
 
-// รับรูปจากหน้าเว็บไซต์และบันทึกลง Drive
 function uploadAdminImageFromWeb(
   placeId,
   dataUrl,
@@ -456,15 +455,12 @@ function uploadAdminImageFromWeb(
   caption,
   adminPin
 ) {
-
-  // ตรวจสอบสิทธิ์ก่อน
   verifyAdminUploadPin_(adminPin);
 
   if (!placeId || !dataUrl || !fileName) {
     throw new Error("ข้อมูลรูปภาพไม่ครบ");
   }
 
-  // ตรวจสอบชนิดไฟล์และแยก Base64
   const match = String(dataUrl).match(
     /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
   );
@@ -474,8 +470,7 @@ function uploadAdminImageFromWeb(
   }
 
   const mimeType = match[1];
-  const base64Data = match[2];
-  const bytes = Utilities.base64Decode(base64Data);
+  const bytes = Utilities.base64Decode(match[2]);
 
   if (bytes.length > 5 * 1024 * 1024) {
     throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
@@ -490,7 +485,10 @@ function uploadAdminImageFromWeb(
     throw new Error("ไม่พบชีตที่จำเป็นสำหรับระบบภาพ");
   }
 
-  // ตรวจสอบ Place ID
+  if (imageSheet.getMaxColumns() < 9) {
+    throw new Error("กรุณาเพิ่มคอลัมน์ I: CloudinaryPublicId ก่อน");
+  }
+
   const placeData = placeSheet.getDataRange().getDisplayValues();
 
   const placeExists = placeData.slice(1).some(row =>
@@ -501,7 +499,6 @@ function uploadAdminImageFromWeb(
     throw new Error("ไม่พบ Place ID นี้ในฐานข้อมูล");
   }
 
-  // เตรียมไฟล์
   const extension = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
@@ -512,35 +509,22 @@ function uploadAdminImageFromWeb(
     .replace(/[\\/:*?"<>|]/g, "_")
     .slice(0, 100);
 
+  const imageId = "IMG-" + Utilities.getUuid();
+
   const blob = Utilities.newBlob(
     bytes,
     mimeType,
     safeName + extension
   );
 
-  const folder = DriveApp.getFolderById(
-    IMAGE_SYSTEM_CONFIG.ADMIN_FOLDER_ID
+  // อัปโหลดขึ้น Cloudinary
+  const uploaded = uploadToCloudinary_(
+    blob,
+    "admin_" + imageId
   );
 
-  // สร้างไฟล์ใน ADMIN
-  const file = folder.createFile(blob);
-
-  try {
-    file.setSharing(
-      DriveApp.Access.ANYONE_WITH_LINK,
-      DriveApp.Permission.VIEW
-    );
-  } catch (error) {
-    file.setTrashed(true);
-    throw new Error("ไม่สามารถเปิดสิทธิ์ดูภาพผ่านลิงก์ได้: " + error.message);
-  }
-
-  const imageId = "IMG-" + Utilities.getUuid();
-  const imageUrl =
-    "https://drive.google.com/uc?export=view&id=" + file.getId();
-
-  // บันทึกข้อมูลลงชีต
   const lock = LockService.getScriptLock();
+  let imageRowNumber = null;
 
   try {
     lock.waitLock(10000);
@@ -548,31 +532,53 @@ function uploadAdminImageFromWeb(
     imageSheet.appendRow([
       imageId,
       placeId,
-      imageUrl,
+      uploaded.imageUrl,
       "ADMIN",
       "APPROVED",
       "ADMIN",
       caption || "",
-      new Date()
+      new Date(),
+      uploaded.publicId
     ]);
+
+    imageRowNumber = imageSheet.getLastRow();
 
     activitySheet.appendRow([
       "ACT-" + Utilities.getUuid(),
       imageId,
       placeId,
       "UPLOAD",
-      "Admin uploaded image",
+      "Admin uploaded image to Cloudinary",
       new Date()
     ]);
 
+  } catch (error) {
+    // คืนข้อมูลชีตหากบันทึกไม่สำเร็จ
+    if (imageRowNumber !== null) {
+      imageSheet.deleteRow(imageRowNumber);
+    }
+
+    // ลบไฟล์ Cloudinary ที่เพิ่งอัปโหลด
+    try {
+      deleteFromCloudinary_(uploaded.publicId);
+    } catch (cleanupError) {
+      Logger.log(
+        "Cloudinary cleanup error: " + cleanupError.message
+      );
+    }
+
+    throw new Error("บันทึกข้อมูลรูปไม่สำเร็จ: " + error.message);
+
   } finally {
-    lock.releaseLock();
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
   }
 
   return {
     success: true,
     imageId: imageId,
-    imageUrl: imageUrl,
+    imageUrl: uploaded.imageUrl,
     message: "อัปโหลดรูปภาพสำเร็จ"
   };
 }
@@ -990,4 +996,183 @@ function uploadGuestImage(
 
     throw new Error("อัปโหลดไม่สำเร็จ: " + error.message);
   }
+}
+
+
+function testCloudinaryConnection() {
+  const props = PropertiesService.getScriptProperties();
+
+  const cloudName = props.getProperty("CLOUDINARY_CLOUD_NAME");
+  const apiKey = props.getProperty("CLOUDINARY_API_KEY");
+  const apiSecret = props.getProperty("CLOUDINARY_API_SECRET");
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error("กรุณาตรวจสอบ Script Properties ทั้ง 3 รายการ");
+  }
+
+  const url =
+    "https://api.cloudinary.com/v1_1/" +
+    cloudName +
+    "/resources/image?max_results=1";
+
+  const auth = Utilities.base64Encode(
+    apiKey + ":" + apiSecret
+  );
+
+  const response = UrlFetchApp.fetch(url, {
+    method: "get",
+    headers: {
+      Authorization: "Basic " + auth
+    },
+    muteHttpExceptions: true
+  });
+
+  const status = response.getResponseCode();
+
+  if (status === 200) {
+    Logger.log("SUCCESS: Cloudinary connected!");
+    return "เชื่อมต่อ Cloudinary สำเร็จ 🎉";
+  }
+
+  Logger.log("HTTP Status: " + status);
+  Logger.log("Response: " + response.getContentText());
+
+  throw new Error(
+    "Cloudinary connection failed: HTTP " + status
+  );
+}
+
+
+function checkCloudinaryProperties() {
+  const props = PropertiesService.getScriptProperties();
+
+  const names = [
+    "CLOUDINARY_CLOUD_NAME",
+    "CLOUDINARY_API_KEY",
+    "CLOUDINARY_API_SECRET"
+  ];
+
+  names.forEach(name => {
+    const value = props.getProperty(name);
+
+    Logger.log(
+      name + ": " + (value ? "พบค่าแล้ว" : "ไม่พบค่า")
+    );
+  });
+}
+
+
+// ==========================================
+// CLOUDINARY - IMAGE UPLOAD HELPER
+// ==========================================
+
+function uploadToCloudinary_(blob, publicId) {
+  const props = PropertiesService.getScriptProperties();
+
+  const cloudName = props.getProperty("CLOUDINARY_CLOUD_NAME");
+  const apiKey = props.getProperty("CLOUDINARY_API_KEY");
+  const apiSecret = props.getProperty("CLOUDINARY_API_SECRET");
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error("ข้อมูล Cloudinary ไม่ครบ");
+  }
+
+  const url =
+    "https://api.cloudinary.com/v1_1/" +
+    encodeURIComponent(cloudName) +
+    "/image/upload";
+
+  const auth = Utilities.base64Encode(
+    apiKey + ":" + apiSecret
+  );
+
+  const response = UrlFetchApp.fetch(url, {
+    method: "post",
+    headers: {
+      Authorization: "Basic " + auth
+    },
+    payload: {
+      file: blob,
+      public_id: publicId
+    },
+    muteHttpExceptions: true
+  });
+
+  const status = response.getResponseCode();
+  const result = JSON.parse(response.getContentText());
+
+  if (status < 200 || status >= 300 || !result.secure_url) {
+    throw new Error(
+      "Cloudinary Upload Error: " +
+      (result.error ? result.error.message : status)
+    );
+  }
+
+  return {
+    imageUrl: result.secure_url,
+    publicId: result.public_id
+  };
+}
+
+
+// ==========================================
+// CLOUDINARY - DELETE HELPER
+// ==========================================
+
+function deleteFromCloudinary_(publicId) {
+  const props = PropertiesService.getScriptProperties();
+
+  const cloudName = props.getProperty("CLOUDINARY_CLOUD_NAME");
+  const apiKey = props.getProperty("CLOUDINARY_API_KEY");
+  const apiSecret = props.getProperty("CLOUDINARY_API_SECRET");
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error("ข้อมูล Cloudinary ไม่ครบ");
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  
+  const signature = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_1,
+    "invalidate=true&public_id=" + publicId +
+    "&timestamp=" + timestamp +
+    apiSecret,
+    Utilities.Charset.UTF_8
+  ).map(byte => {
+    return ("0" + ((byte + 256) % 256).toString(16)).slice(-2);
+  }).join("");
+
+
+  const url =
+    "https://api.cloudinary.com/v1_1/" +
+    encodeURIComponent(cloudName) +
+    "/image/destroy";
+
+  const response = UrlFetchApp.fetch(url, {
+    method: "post",
+    payload: {
+      public_id: publicId,
+      timestamp: timestamp,
+      api_key: apiKey,
+      signature: signature,
+      invalidate: "true"
+    },
+    muteHttpExceptions: true
+  });
+
+  const status = response.getResponseCode();
+  const result = JSON.parse(response.getContentText());
+
+  if (
+    status < 200 ||
+    status >= 300 ||
+    (result.result !== "ok" && result.result !== "not found")
+  ) {
+    throw new Error(
+      "Cloudinary Delete Error: " +
+      (result.error ? result.error.message : response.getContentText())
+    );
+  }
+
+  return true;
 }
