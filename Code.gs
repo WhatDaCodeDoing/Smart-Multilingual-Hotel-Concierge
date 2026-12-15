@@ -1,4 +1,4 @@
-function testConnection() {
+ function testConnection() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
   Logger.log("Spreadsheet: " + ss.getName());
