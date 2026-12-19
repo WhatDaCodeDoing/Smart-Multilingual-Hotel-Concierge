@@ -266,139 +266,6 @@ function testImageDatabase() {
 }
 
 
-// ==========================================
-// IMAGE SYSTEM - STEP 3
-// ADMIN IMAGE UPLOAD
-// ==========================================
-
-function uploadAdminImage_(placeId, base64Data, mimeType, fileName, caption) {
-
-  if (!placeId || !base64Data || !mimeType || !fileName) {
-    throw new Error("ข้อมูลรูปภาพไม่ครบ");
-  }
-
-  const allowedTypes = [
-    "image/jpeg",
-    "image/png",
-    "image/webp"
-  ];
-
-  if (!allowedTypes.includes(mimeType)) {
-    throw new Error("รองรับเฉพาะ JPG, PNG และ WEBP");
-  }
-
-  const bytes = Utilities.base64Decode(base64Data);
-
-  if (bytes.length > 5 * 1024 * 1024) {
-    throw new Error("รูปภาพต้องมีขนาดไม่เกิน 5 MB");
-  }
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const placeSheet = ss.getSheetByName("ชีต1");
-  const imageSheet = ss.getSheetByName("PlaceImages");
-
-  if (!placeSheet || !imageSheet) {
-    throw new Error("ไม่พบชีตข้อมูลสถานที่หรือ PlaceImages");
-  }
-
-  // ตรวจสอบว่า Place ID มีอยู่จริง
-  const placeData = placeSheet.getDataRange().getDisplayValues();
-  const placeExists = placeData.slice(1).some(row =>
-    String(row[0]).trim() === String(placeId).trim()
-  );
-
-  if (!placeExists) {
-    throw new Error("ไม่พบ Place ID นี้ในฐานข้อมูล");
-  }
-
-  // บันทึกไฟล์ลงโฟลเดอร์ ADMIN
-  const folder = DriveApp.getFolderById(
-    IMAGE_SYSTEM_CONFIG.ADMIN_FOLDER_ID
-  );
-
-  const extension = mimeType === "image/jpeg" ? ".jpg" :
-                    mimeType === "image/png" ? ".png" : ".webp";
-
-  const safeName = fileName.replace(/[\\/:*?"<>|]/g, "_");
-
-  const blob = Utilities.newBlob(
-    bytes,
-    mimeType,
-    safeName + extension
-  );
-
-  const file = folder.createFile(blob);
-
-  // อนุญาตให้ดูไฟล์ด้วยลิงก์
-  file.setSharing(
-    DriveApp.Access.ANYONE_WITH_LINK,
-    DriveApp.Permission.VIEW
-  );
-
-  const imageId = "IMG-" + Utilities.getUuid();
-
-  const imageUrl =
-    "https://drive.google.com/uc?export=view&id=" + file.getId();
-
-  // บันทึกข้อมูลลง PlaceImages
-  imageSheet.appendRow([
-    imageId,
-    placeId,
-    imageUrl,
-    "ADMIN",
-    "APPROVED",
-    "ADMIN",
-    caption || "",
-    new Date()
-  ]);
-
-  // บันทึกกิจกรรม
-  const activitySheet = ss.getSheetByName("ImageActivity");
-
-  activitySheet.appendRow([
-    "ACT-" + Utilities.getUuid(),
-    imageId,
-    placeId,
-    "UPLOAD",
-    "Admin uploaded image",
-    new Date()
-  ]);
-
-  return {
-    success: true,
-    imageId: imageId,
-    imageUrl: imageUrl,
-    message: "อัปโหลดรูปภาพสำเร็จ"
-  };
-}
-
-
-function testAdminImageUpload_() {
-
-  const testImageUrl = "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png";
-
-  const response = UrlFetchApp.fetch(testImageUrl);
-  const blob = response.getBlob();
-
-  const mimeType = blob.getContentType();
-
-  if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
-    throw new Error("URL นี้ไม่ใช่ไฟล์ภาพ JPG, PNG หรือ WEBP");
-  }
-
-  const base64Data = Utilities.base64Encode(blob.getBytes());
-
-  const result = uploadAdminImage_(
-    "P001",
-    base64Data,
-    mimeType,
-    "admin-test-image",
-    "ภาพทดสอบระบบ ADMIN"
-  );
-
-  Logger.log(JSON.stringify(result));
-}
-
 
 // ==========================================
 // IMAGE SYSTEM - STEP 4
@@ -606,80 +473,6 @@ function testDriveCreatePermission() {
 
 // ==========================================
 // IMAGE SYSTEM - STEP 5
-// IMAGE OWNER TOKEN SYSTEM
-// ==========================================
-
-// สร้างกุญแจลับสำหรับเจ้าของรูป
-function createImageOwnerToken_() {
-  return Utilities.getUuid() + "-" + Utilities.getUuid();
-}
-
-
-// แปลงกุญแจลับเป็น Hash ก่อนจัดเก็บ
-function hashImageOwnerToken_(token) {
-  return Utilities.base64Encode(
-    Utilities.computeDigest(
-      Utilities.DigestAlgorithm.SHA_256,
-      String(token),
-      Utilities.Charset.UTF_8
-    )
-  );
-}
-
-
-// บันทึกสิทธิ์เจ้าของภาพ
-function saveImageOwner_(imageId, token) {
-  if (!imageId || !token) {
-    throw new Error("ข้อมูลเจ้าของภาพไม่ครบ");
-  }
-
-  const sheets = getImageSystemSheets();
-  const ownerSheet = sheets.owners;
-
-  if (!ownerSheet) {
-    throw new Error("ไม่พบชีต ImageOwners");
-  }
-
-  ownerSheet.appendRow([
-    imageId,
-    hashImageOwnerToken_(token),
-    new Date()
-  ]);
-
-  return true;
-}
-
-
-// ตรวจสอบว่า Token เป็นของรูปภาพนี้จริงหรือไม่
-function verifyImageOwner_(imageId, token) {
-  if (!imageId || !token) {
-    return false;
-  }
-
-  const sheets = getImageSystemSheets();
-  const ownerSheet = sheets.owners;
-  const lastRow = ownerSheet.getLastRow();
-
-  if (lastRow < 2) {
-    return false;
-  }
-
-  const records = ownerSheet
-    .getRange(2, 1, lastRow - 1, 2)
-    .getDisplayValues();
-
-  const inputHash = hashImageOwnerToken_(token);
-
-  return records.some(row =>
-    String(row[0]).trim() === String(imageId).trim() &&
-    row[1] === inputHash
-  );
-}
-
-
-
-// ==========================================
-// IMAGE SYSTEM - STEP 6
 // ADMIN IMAGE DELETE - DRIVE + CLOUDINARY
 // ==========================================
 
@@ -923,7 +716,9 @@ function deleteFromCloudinary_(publicId) {
     throw new Error("ข้อมูล Cloudinary ไม่ครบ");
   }
 
-  const timestamp = Math.floor(Date.now() / 1000);
+  const timestamp = String(
+  Math.floor(Date.now() / 1000)
+);
 
   const signature = Utilities.computeDigest(
     Utilities.DigestAlgorithm.SHA_1,
@@ -964,17 +759,142 @@ function deleteFromCloudinary_(publicId) {
   }
 
   if (
-    status < 200 ||
-    status >= 300 ||
-    result.result !== "ok"
-  ) {
-    throw new Error(
-      "Cloudinary Delete Error: " +
-      (result.error
-        ? result.error.message
-        : responseText)
-    );
-  }
+  status < 200 ||
+  status >= 300 ||
+  (result.result !== "ok" && result.result !== "not found")
+) {
+  throw new Error(
+    "Cloudinary Delete Error: " +
+    (result.error
+      ? result.error.message
+      : responseText)
+  );
+}
 
   return true;
+}
+
+
+// ==========================================
+// WEBSITE FEEDBACK SYSTEM
+// STEP 1: SAVE WEBSITE FEEDBACK
+// ==========================================
+
+function saveWebsiteFeedback(data) {
+
+  if (!data || typeof data !== "object") {
+    throw new Error("ไม่พบข้อมูลแบบประเมิน");
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("WebsiteFeedback");
+
+  if (!sheet) {
+    throw new Error("ไม่พบชีต WebsiteFeedback");
+  }
+
+  // ตรวจสอบหัวตาราง
+  const expectedHeaders = [
+    "FeedbackID",
+    "OverallRating",
+    "EaseOfUse",
+    "InformationQuality",
+    "Comment",
+    "Request",
+    "Language",
+    "SubmittedAt"
+  ];
+
+  const headers = sheet.getRange(1, 1, 1, 8).getDisplayValues()[0];
+
+  if (headers.some((header, i) => header.trim() !== expectedHeaders[i])) {
+    throw new Error("หัวตาราง WebsiteFeedback ไม่ตรงกับที่กำหนด");
+  }
+
+  // ตรวจสอบคะแนน 1-5
+  function validateRating(value, fieldName) {
+    const rating = Number(value);
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      throw new Error(fieldName + " ต้องเป็นคะแนน 1-5");
+    }
+
+    return rating;
+  }
+
+  const overallRating = validateRating(
+    data.overallRating,
+    "คะแนนความพึงพอใจ"
+  );
+
+  const easeOfUse = validateRating(
+    data.easeOfUse,
+    "คะแนนความง่ายในการใช้งาน"
+  );
+
+  const informationQuality = validateRating(
+    data.informationQuality,
+    "คะแนนคุณภาพข้อมูล"
+  );
+
+  // ตรวจสอบข้อความ
+  const comment = String(data.comment || "").trim();
+  const request = String(data.request || "").trim();
+
+  if (comment.length > 1000 || request.length > 1000) {
+    throw new Error("ข้อความต้องไม่เกิน 1,000 ตัวอักษร");
+  }
+
+  // ตรวจสอบภาษา
+  const language = String(data.language || "").trim().toLowerCase();
+
+  if (!["th", "en", "ja"].includes(language)) {
+    throw new Error("ไม่รองรับภาษาที่เลือก");
+  }
+
+  const feedbackId = "FB-" + Utilities.getUuid();
+
+  const lock = LockService.getScriptLock();
+
+  lock.waitLock(10000);
+
+  try {
+
+    sheet.appendRow([
+      feedbackId,
+      overallRating,
+      easeOfUse,
+      informationQuality,
+      comment,
+      request,
+      language,
+      new Date()
+    ]);
+
+  } finally {
+    lock.releaseLock();
+  }
+
+  return {
+    success: true,
+    feedbackId: feedbackId,
+    message: "บันทึกแบบประเมินเรียบร้อยแล้ว"
+  };
+
+}
+
+
+function testWebsiteFeedback() {
+
+  const result = saveWebsiteFeedback({
+    overallRating: 5,
+    easeOfUse: 4,
+    informationQuality: 5,
+    comment: "ทดสอบระบบประเมินเว็บไซต์",
+    request: "ทดสอบระบบบันทึกข้อมูล",
+    language: "th"
+  });
+
+  Logger.log(JSON.stringify(result));
+
 }
