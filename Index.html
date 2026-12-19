@@ -6,6 +6,135 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <style>
+
+
+/* WEBSITE FEEDBACK */
+#feedbackWidget {
+  display:none;
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  width:min(350px,calc(100vw - 30px));
+  z-index:9999;
+  font-family:inherit;
+}
+
+#feedbackWelcome,#feedbackFormPanel {
+  position:relative;
+  background:white;
+  border:1px solid #dce5de;
+  border-radius:18px;
+  padding:20px;
+  box-shadow:0 8px 30px rgba(0,0,0,.18);
+}
+
+#feedbackWelcome { margin-top:75px; }
+
+#feedbackMascot {
+  position:absolute;
+  width:135px;
+  height:135px;
+  object-fit:contain;
+  right:10px;
+  bottom:calc(100% - 25px);
+  animation:elephantWave 2s ease-in-out infinite;
+}
+
+@keyframes elephantWave {
+  0%,100% { transform:rotate(0); }
+  25% { transform:rotate(4deg) translateY(-3px); }
+  50% { transform:rotate(-4deg) translateY(-5px); }
+  75% { transform:rotate(3deg); }
+}
+
+.feedback-title {
+  color:#244b3b;
+  font-size:18px;
+}
+
+.feedback-copy {
+  color:#52645a;
+  font-size:14px;
+  line-height:1.6;
+}
+
+.feedback-primary {
+  background:#244b3b;
+  color:white;
+  border:0;
+  border-radius:22px;
+  padding:11px 18px;
+  cursor:pointer;
+}
+
+.feedback-secondary {
+  background:white;
+  color:#244b3b;
+  border:1px solid #ccc;
+  border-radius:22px;
+  padding:10px 18px;
+  cursor:pointer;
+}
+
+#feedbackFormPanel {
+  display:none;
+  max-height:75vh;
+  overflow-y:auto;
+}
+
+.feedback-stars {
+  display:flex;
+  gap:7px;
+  margin-top:7px;
+}
+
+.feedback-stars button {
+  width:42px;
+  height:40px;
+  border:1px solid #ddd;
+  border-radius:9px;
+  background:#f8faf8;
+  color:#aaa;
+  font-size:22px;
+}
+
+.feedback-stars button.selected {
+  color:#e5a526;
+  background:#fff8e8;
+}
+
+.feedback-question { margin:15px 0; }
+
+.feedback-question label,
+.feedback-field-label {
+  display:block;
+  font-size:13px;
+  font-weight:bold;
+  color:#344b3d;
+}
+
+.feedback-field {
+  box-sizing:border-box;
+  width:100%;
+  padding:10px;
+  margin-top:6px;
+  border:1px solid #d8e1da;
+  border-radius:9px;
+  font:inherit;
+}
+
+@media(max-width:480px) {
+  #feedbackWidget {
+    right:14px;
+    bottom:12px;
+    width:calc(100vw - 28px);
+  }
+  #feedbackMascot {
+    width:115px;
+    height:115px;
+  }
+}
+
   /* =================================
      1. GLOBAL
   ================================= */
@@ -717,6 +846,76 @@
   </div>
 </footer>
 
+
+<!-- WEBSITE FEEDBACK -->
+<div id="feedbackWidget">
+
+  <section id="feedbackWelcome">
+
+    <img id="feedbackMascot"
+      src="https://res.cloudinary.com/qmt4fd7d/image/upload/v1797651279/%E0%B8%A1%E0%B8%B2%E0%B8%AA%E0%B8%84%E0%B8%AD%E0%B8%95%E0%B8%8A%E0%B9%89%E0%B8%B2%E0%B8%87_%E0%B8%A2%E0%B8%B4%E0%B9%89%E0%B8%A1%E0%B9%80%E0%B8%9B%E0%B8%B4%E0%B8%94%E0%B8%95%E0%B8%B2_%E0%B9%82%E0%B8%9A%E0%B8%81%E0%B8%A1%E0%B8%B7%E0%B8%AD.jpg"
+      alt="Elephant Mascot">
+
+    <button onclick="dismissFeedback()"
+      style="position:absolute;right:10px;top:8px;border:0;background:none;font-size:22px;">
+      ×
+    </button>
+
+    <h3 class="feedback-title" id="fbWelcomeTitle"></h3>
+    <p class="feedback-copy" id="fbWelcomeText"></p>
+
+    <button class="feedback-primary"
+      id="fbStart" onclick="openFeedbackForm()">
+    </button>
+
+  </section>
+
+  <section id="feedbackFormPanel">
+
+    <button onclick="dismissFeedback()"
+      style="float:right;border:0;background:none;font-size:22px;">
+      ×
+    </button>
+
+    <h3 class="feedback-title" id="fbFormTitle"></h3>
+    <p class="feedback-copy" id="fbIntro"></p>
+
+    <div class="feedback-question">
+      <label id="fbOverallLabel"></label>
+      <div class="feedback-stars" id="fbOverall"></div>
+    </div>
+
+    <div class="feedback-question">
+      <label id="fbEaseLabel"></label>
+      <div class="feedback-stars" id="fbEase"></div>
+    </div>
+
+    <div class="feedback-question">
+      <label id="fbInfoLabel"></label>
+      <div class="feedback-stars" id="fbInfo"></div>
+    </div>
+
+    <label class="feedback-field-label" id="fbCommentLabel"></label>
+    <textarea id="fbComment" class="feedback-field" rows="2"></textarea>
+
+    <label class="feedback-field-label" id="fbRequestLabel"
+      style="margin-top:12px;"></label>
+    <textarea id="fbRequest" class="feedback-field" rows="2"></textarea>
+
+    <p id="fbStatus" aria-live="polite"></p>
+
+    <button class="feedback-primary"
+      id="fbSubmit" onclick="submitWebsiteFeedback()">
+    </button>
+
+    <button class="feedback-secondary"
+      id="fbBack" onclick="showFeedbackWelcome()">
+    </button>
+
+  </section>
+</div>
+
+
 <!-- ADMIN IMAGE MANAGER -->
 <section id="adminPanel" style="
   display:none;
@@ -869,7 +1068,7 @@ function updateGalleryLanguage() {
 
      function changeLanguage(lang, button) {
       currentLanguage = lang;
-       updateGalleryLanguage();
+       updateGalleryLanguage(); updateFeedbackLanguage();
       const words = translations[lang];
 
       Object.keys(words).forEach(key => {
@@ -1826,6 +2025,223 @@ function deleteAdminImage(imageId, card) {
     })
     .deleteImageByAdmin(imageId, pin);
 }
+
+
+
+const feedbackTexts = {
+  th: {
+    welcomeTitle:"ขอเวลาสักครู่นะครับ 💚",
+    welcomeText:"ช้างน้อยอยากชวนคุณช่วยประเมินเว็บไซต์ เพื่อให้เราพัฒนาได้ดียิ่งขึ้น",
+    start:"เริ่มประเมิน",
+    title:"ประเมินเว็บไซต์",
+    intro:"ให้คะแนน 1–5 โดย 5 คือดีที่สุด",
+    overall:"1. ความพึงพอใจโดยรวม",
+    ease:"2. ความง่ายในการใช้งาน",
+    info:"3. คุณภาพและประโยชน์ของข้อมูล",
+    comment:"ความคิดเห็นเพิ่มเติม (ไม่บังคับ)",
+    request:"สิ่งที่อยากให้ปรับปรุง (ไม่บังคับ)",
+    submit:"ส่งแบบประเมิน",
+    back:"ย้อนกลับ",
+    required:"กรุณาให้คะแนนครบทั้ง 3 ข้อ",
+    sending:"กำลังบันทึก...",
+    success:"ขอบคุณมากครับ 💚",
+    error:"ส่งไม่สำเร็จ กรุณาลองอีกครั้ง"
+  },
+  en: {
+    welcomeTitle:"May we have a moment? 💚",
+    welcomeText:"Our little elephant would love your feedback to help improve this website.",
+    start:"Give feedback",
+    title:"Website feedback",
+    intro:"Rate from 1–5, where 5 is the best.",
+    overall:"1. Overall satisfaction",
+    ease:"2. Ease of use",
+    info:"3. Quality of information",
+    comment:"Additional comments (optional)",
+    request:"What should we improve? (optional)",
+    submit:"Submit feedback",
+    back:"Back",
+    required:"Please rate all three questions.",
+    sending:"Saving...",
+    success:"Thank you for your feedback! 💚",
+    error:"Submission failed. Please try again."
+  },
+  ja: {
+    welcomeTitle:"少しお時間をいただけますか？ 💚",
+    welcomeText:"ウェブサイト改善のため、ゾウさんと一緒にご感想をお聞かせください。",
+    start:"アンケートを始める",
+    title:"ウェブサイトの評価",
+    intro:"1～5で評価してください。5が最高です。",
+    overall:"1. 総合満足度",
+    ease:"2. 使いやすさ",
+    info:"3. 情報の質と有用性",
+    comment:"ご意見・ご感想（任意）",
+    request:"改善してほしい点（任意）",
+    submit:"回答を送信",
+    back:"戻る",
+    required:"3つすべての項目を評価してください。",
+    sending:"保存しています...",
+    success:"ご協力ありがとうございます！ 💚",
+    error:"送信できませんでした。もう一度お試しください。"
+  }
+};
+
+const fbRatings = {
+  overallRating:0,
+  easeOfUse:0,
+  informationQuality:0
+};
+
+function updateFeedbackLanguage() {
+  const t = feedbackTexts[currentLanguage] || feedbackTexts.th;
+
+  const ids = {
+    fbWelcomeTitle:"welcomeTitle",
+    fbWelcomeText:"welcomeText",
+    fbStart:"start",
+    fbFormTitle:"title",
+    fbIntro:"intro",
+    fbOverallLabel:"overall",
+    fbEaseLabel:"ease",
+    fbInfoLabel:"info",
+    fbCommentLabel:"comment",
+    fbRequestLabel:"request",
+    fbSubmit:"submit",
+    fbBack:"back"
+  };
+
+  Object.keys(ids).forEach(id => {
+    document.getElementById(id).textContent = t[ids[id]];
+  });
+}
+
+function renderFeedbackStars() {
+  const groups = [
+    ["overallRating","fbOverall"],
+    ["easeOfUse","fbEase"],
+    ["informationQuality","fbInfo"]
+  ];
+
+  groups.forEach(([key,id]) => {
+    const el = document.getElementById(id);
+    el.innerHTML = "";
+
+    for (let i=1; i<=5; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "★";
+      b.className = i <= fbRatings[key] ? "selected" : "";
+      b.onclick = () => {
+        fbRatings[key] = i;
+        renderFeedbackStars();
+      };
+      el.appendChild(b);
+    }
+  });
+}
+
+function openFeedbackForm() {
+  document.getElementById("feedbackWelcome").style.display = "none";
+  document.getElementById("feedbackFormPanel").style.display = "block";
+}
+
+function showFeedbackWelcome() {
+  document.getElementById("feedbackFormPanel").style.display = "none";
+  document.getElementById("feedbackWelcome").style.display = "block";
+}
+
+function dismissFeedback() {
+  localStorage.setItem(
+    "hotelFeedbackSnoozeUntil",
+    String(Date.now() + 3 * 24 * 60 * 60 * 1000)
+  );
+  document.getElementById("feedbackWidget").style.display = "none";
+}
+
+function submitWebsiteFeedback() {
+  const t = feedbackTexts[currentLanguage] || feedbackTexts.th;
+  const status = document.getElementById("fbStatus");
+  const button = document.getElementById("fbSubmit");
+
+  if (!fbRatings.overallRating ||
+      !fbRatings.easeOfUse ||
+      !fbRatings.informationQuality) {
+    status.textContent = t.required;
+    return;
+  }
+
+  const data = {
+    overallRating:fbRatings.overallRating,
+    easeOfUse:fbRatings.easeOfUse,
+    informationQuality:fbRatings.informationQuality,
+    comment:document.getElementById("fbComment").value,
+    request:document.getElementById("fbRequest").value,
+    language:currentLanguage
+  };
+
+  button.disabled = true;
+  status.textContent = t.sending;
+
+  google.script.run
+    .withSuccessHandler(result => {
+      button.disabled = false;
+
+      if (!result || !result.success) {
+        status.textContent = t.error;
+        return;
+      }
+
+      localStorage.setItem("hotelFeedbackSubmitted","true");
+      status.textContent = t.success;
+
+      document.getElementById("fbSubmit").style.display = "none";
+      document.getElementById("fbBack").style.display = "none";
+    })
+    .withFailureHandler(error => {
+      button.disabled = false;
+      status.textContent = t.error;
+    })
+    .saveWebsiteFeedback(data);
+}
+
+function initializeFeedbackInvitation() {
+  const widget = document.getElementById("feedbackWidget");
+
+  updateFeedbackLanguage();
+  renderFeedbackStars();
+
+  if (localStorage.getItem("hotelFeedbackSubmitted") === "true") return;
+
+  if (sessionStorage.getItem("hotelFeedbackCounted") !== "true") {
+    sessionStorage.setItem("hotelFeedbackCounted","true");
+
+    const count = Number(
+      localStorage.getItem("hotelFeedbackSessionCount") || 0
+    ) + 1;
+
+    localStorage.setItem("hotelFeedbackSessionCount",String(count));
+  }
+
+  const sessions = Number(
+    localStorage.getItem("hotelFeedbackSessionCount") || 0
+  );
+
+  const snooze = Number(
+    localStorage.getItem("hotelFeedbackSnoozeUntil") || 0
+  );
+
+  if (sessions < 3 || Date.now() < snooze) return;
+
+  setTimeout(() => {
+    if (localStorage.getItem("hotelFeedbackSubmitted") !== "true") {
+      widget.style.display = "block";
+    }
+  },15000);
+}
+
+document.addEventListener(
+  "DOMContentLoaded",
+  initializeFeedbackInvitation
+);
 
 
   </script>
