@@ -715,7 +715,31 @@
       padding-right: 28px;
     }
 
-/* CUTE FEEDBACK CARD */
+
+/* =================================
+   13. DESKTOP
+================================= */
+
+@media (min-width: 1000px) {
+  .categories {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .place-list {
+    column-count: 4;
+    column-gap: 20px;
+  }
+
+  main {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+}
+
+/* =================================
+   CUTE FEEDBACK CARD
+================================= */
+
 #feedbackWelcome,
 #feedbackFormPanel {
   background:
@@ -725,31 +749,120 @@
     radial-gradient(circle at 8% 90%,
       rgba(242,222,190,.55) 0 7px,
       transparent 8px),
-    linear-gradient(145deg,#fffdf5,#f3f8ef);
+    linear-gradient(145deg,#fffdf5,#f3f8ef) !important;
 
-  border:2px solid #d7e6d5;
-  border-radius:24px;
-  box-shadow:0 10px 30px rgba(36,75,59,.16);
+  border: 2px solid #d7e6d5;
+  border-radius: 24px;
+  box-shadow: 0 10px 30px rgba(36,75,59,.16);
 }
 
 .feedback-title {
-  color:#244b3b;
-  font-size:20px;
-  font-weight:700;
+  color: #244b3b;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .feedback-copy {
-  color:#617466;
-  line-height:1.8;
+  color: #617466;
+  line-height: 1.8;
 }
 
+/* RATING QUESTION CARDS */
+
+.feedback-question {
+  background: rgba(255,255,255,.72);
+  border: 1px solid #dce9dc;
+  border-radius: 16px;
+  padding: 13px;
+  margin: 14px 0;
+  box-shadow: 0 3px 9px rgba(36,75,59,.05);
+}
+
+/* RATING STARS */
+
+.feedback-stars {
+  display: flex;
+  justify-content: space-between;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.feedback-stars button {
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dce8d9;
+  border-radius: 50%;
+  background: #fffdf5;
+  color: #c5c8b9;
+  font-size: 23px;
+  box-shadow: 0 3px 7px rgba(36,75,59,.08);
+  transition: all .2s ease;
+}
+
+.feedback-stars button.selected {
+  background: linear-gradient(145deg,#fff1bd,#ffe19a);
+  border: 2px solid #e7bd59;
+  color: #d99a22;
+  transform: scale(1.1);
+  box-shadow: 0 4px 10px rgba(220,170,65,.2);
+}
+
+.feedback-stars button:hover {
+  transform: translateY(-3px);
+}
+
+/* TEXT FIELDS */
+
+.feedback-field {
+  background: #fffefa;
+  border: 1px solid #d7e6d5;
+  border-radius: 12px;
+  outline: none;
+}
+
+.feedback-field:focus {
+  border-color: #8eae91;
+  box-shadow: 0 0 0 3px rgba(142,174,145,.15);
+}
+
+/* BUTTONS */
+
 .feedback-primary {
-  box-shadow:0 4px 10px rgba(36,75,59,.15);
-  transition:transform .2s ease;
+  background: linear-gradient(135deg,#315d48,#244b3b);
+  border-radius: 24px;
+  box-shadow: 0 4px 10px rgba(36,75,59,.15);
+  transition: transform .2s ease;
 }
 
 .feedback-primary:active {
-  transform:scale(.96);
+  transform: scale(.96);
+}
+
+.feedback-secondary {
+  border-radius: 24px;
+  border-color: #d7e6d5;
+}
+
+/* MOBILE */
+
+@media (max-width: 480px) {
+  .feedback-question {
+    padding: 11px;
+  }
+
+  .feedback-stars {
+    gap: 6px;
+  }
+
+  .feedback-stars button {
+    width: 42px;
+    height: 42px;
+    font-size: 22px;
+  }
 }
 
   }
@@ -2271,7 +2384,7 @@ function initializeFeedbackInvitation() {
     localStorage.getItem("hotelFeedbackSnoozeUntil") || 0
   );
 
-  // ปิดเงื่อนไขชั่วคราวเพื่อทดสอบ
+  if (sessions < 3 || Date.now() < snooze) return;
 
   setTimeout(() => {
     if (localStorage.getItem("hotelFeedbackSubmitted") !== "true") {
