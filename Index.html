@@ -130,8 +130,13 @@
     width:calc(100vw - 28px);
   }
   #feedbackMascot {
-    width:115px;
-    height:115px;
+    width:173px;
+    height:173px;
+    right:5px;
+    bottom:calc(100% - 35px);
+  }
+  #feedbackWelcome{
+    margin-top:105px;
   }
 }
 
@@ -710,6 +715,43 @@
       padding-right: 28px;
     }
 
+/* CUTE FEEDBACK CARD */
+#feedbackWelcome,
+#feedbackFormPanel {
+  background:
+    radial-gradient(circle at 95% 8%,
+      rgba(215,232,211,.65) 0 5px,
+      transparent 6px),
+    radial-gradient(circle at 8% 90%,
+      rgba(242,222,190,.55) 0 7px,
+      transparent 8px),
+    linear-gradient(145deg,#fffdf5,#f3f8ef);
+
+  border:2px solid #d7e6d5;
+  border-radius:24px;
+  box-shadow:0 10px 30px rgba(36,75,59,.16);
+}
+
+.feedback-title {
+  color:#244b3b;
+  font-size:20px;
+  font-weight:700;
+}
+
+.feedback-copy {
+  color:#617466;
+  line-height:1.8;
+}
+
+.feedback-primary {
+  box-shadow:0 4px 10px rgba(36,75,59,.15);
+  transition:transform .2s ease;
+}
+
+.feedback-primary:active {
+  transform:scale(.96);
+}
+
   }
 
 </style>
@@ -853,7 +895,7 @@
   <section id="feedbackWelcome">
 
     <img id="feedbackMascot"
-      src="https://res.cloudinary.com/qmt4fd7d/image/upload/v1797651279/%E0%B8%A1%E0%B8%B2%E0%B8%AA%E0%B8%84%E0%B8%AD%E0%B8%95%E0%B8%8A%E0%B9%89%E0%B8%B2%E0%B8%87_%E0%B8%A2%E0%B8%B4%E0%B9%89%E0%B8%A1%E0%B9%80%E0%B8%9B%E0%B8%B4%E0%B8%94%E0%B8%95%E0%B8%B2_%E0%B9%82%E0%B8%9A%E0%B8%81%E0%B8%A1%E0%B8%B7%E0%B8%AD.jpg"
+      src="https://res.cloudinary.com/qmt4fd7d/image/upload/v1797668887/%E0%B8%94%E0%B8%B5%E0%B9%84%E0%B8%8B%E0%B8%99%E0%B9%8C%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%A2%E0%B8%B1%E0%B8%87%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B9%84%E0%B8%94%E0%B9%89%E0%B8%95%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%8A%E0%B8%B7%E0%B9%88%E0%B8%AD_2.png"
       alt="Elephant Mascot">
 
     <button onclick="dismissFeedback()"
@@ -2229,13 +2271,13 @@ function initializeFeedbackInvitation() {
     localStorage.getItem("hotelFeedbackSnoozeUntil") || 0
   );
 
-  if (sessions < 3 || Date.now() < snooze) return;
+  // ปิดเงื่อนไขชั่วคราวเพื่อทดสอบ
 
   setTimeout(() => {
     if (localStorage.getItem("hotelFeedbackSubmitted") !== "true") {
       widget.style.display = "block";
     }
-  },15000);
+  },3000);
 }
 
 document.addEventListener(
