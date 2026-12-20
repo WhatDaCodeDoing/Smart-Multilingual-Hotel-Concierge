@@ -1340,6 +1340,7 @@ function updateGalleryLanguage() {
      function changeLanguage(lang, button) {
       currentLanguage = lang;
       loadMainCategoryCovers();
+      loadPlaceCardCovers();
        updateGalleryLanguage(); updateFeedbackLanguage();
       const words = translations[lang];
 
@@ -2551,6 +2552,9 @@ function submitCategoryCover() {
 
   reader.readAsDataURL(file);
 }
+
+
+
 
 
 // ลบรูปภาพโดย ADMIN
