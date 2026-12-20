@@ -2354,6 +2354,7 @@ function loadAdminImages() {
 // ==========================================
 
 
+
 function loadCategoryImageOptions() {
   const type = document.getElementById("categoryImageType").value;
   const select = document.getElementById("categoryImageId");
@@ -2379,45 +2380,34 @@ function loadCategoryImageOptions() {
     });
 
   } else {
+    select.innerHTML =
+      '<option value="">กำลังโหลดสถานที่...</option>';
+
     google.script.run
       .withSuccessHandler(function(places) {
-        const categories = {};
+        select.innerHTML =
+          '<option value="">-- เลือกสถานที่ --</option>';
 
         (places || []).forEach(function(place) {
-          const category = String(place.subcategoryTh || "").trim();
+          const id = String(place.id || "").trim();
+          const name = String(place.nameTh || "").trim();
 
-          if (!category) return;
+          if (!id || !name) return;
 
-          if (!categories[category]) {
-            categories[category] = [];
-          }
-
-          categories[category].push({
-            name: String(place.nameTh || "").trim(),
-            id: String(place.id || "").trim()
-          });
-        });
-
-        Object.keys(categories).sort().forEach(function(category) {
           const option = document.createElement("option");
 
-          option.value = category;
-          option.dataset.name = category;
-
-          const placeNames = categories[category]
-            .map(function(place) {
-              return place.name + " (" + place.id + ")";
-            })
-            .join(", ");
-
-          option.textContent =
-            category + " — " + placeNames;
+          // ใช้ PlaceID เป็นรหัสภาพเฉพาะสถานที่
+          option.value = id;
+          option.textContent = name + " (" + id + ")";
+          option.dataset.name = name;
 
           select.appendChild(option);
         });
       })
       .withFailureHandler(function(error) {
-        console.error("โหลดหมวดย่อยไม่สำเร็จ:", error);
+        select.innerHTML =
+          '<option value="">โหลดสถานที่ไม่สำเร็จ</option>';
+        console.error(error);
       })
       .getPlaces();
   }
