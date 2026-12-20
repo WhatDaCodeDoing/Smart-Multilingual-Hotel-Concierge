@@ -2284,7 +2284,7 @@ function showFeedbackWelcome() {
 
 function dismissFeedback() {
   localStorage.setItem(
-    "hotelFeedbackSnoozeUntil",
+    "hotelFeedbackSnoozeUntil_v2",
     String(Date.now() + 3 * 24 * 60 * 60 * 1000)
   );
   document.getElementById("feedbackWidget").style.display = "none";
@@ -2359,10 +2359,10 @@ function initializeFeedbackInvitation() {
   );
 
   const snooze = Number(
-    localStorage.getItem("hotelFeedbackSnoozeUntil") || 0
-  );
+  localStorage.getItem("hotelFeedbackSnoozeUntil_v2") || 0
+);
 
-  if (sessions < 3 || Date.now() < snooze) return;
+  if (Date.now() < snooze) return;
 
   setTimeout(() => {
     if (localStorage.getItem("hotelFeedbackSubmitted") !== "true") {
