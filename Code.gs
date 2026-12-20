@@ -898,3 +898,211 @@ function testWebsiteFeedback() {
   Logger.log(JSON.stringify(result));
 
 }
+
+// ==========================================
+// CATEGORY COVER IMAGE SYSTEM
+// MAIN + SUBCATEGORY
+// ==========================================
+
+// ตรวจสอบหัวตาราง CategoryImages
+function getCategoryImageSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("CategoryImages");
+
+  if (!sheet) {
+    throw new Error("ไม่พบชีต CategoryImages");
+  }
+
+  const expectedHeaders = [
+    "CategoryID",
+    "CategoryType",
+    "CategoryName",
+    "Language",
+    "ImageURL",
+    "CloudinaryPublicId",
+    "Status",
+    "UpdatedAt"
+  ];
+
+  const headers = sheet.getRange(1, 1, 1, 8)
+    .getDisplayValues()[0];
+
+  if (headers.some((value, index) =>
+    String(value).trim() !== expectedHeaders[index]
+  )) {
+    throw new Error("หัวตาราง CategoryImages ไม่ถูกต้อง");
+  }
+
+  return sheet;
+}
+
+
+// อ่านภาพปกหมวดหมู่
+function getCategoryImages(categoryType, language) {
+  const sheet = getCategoryImageSheet_();
+  const lastRow = sheet.getLastRow();
+
+  if (lastRow < 2) return [];
+
+  const type = String(categoryType || "").trim().toUpperCase();
+  const lang = String(language || "all").trim().toLowerCase();
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 8)
+    .getDisplayValues();
+
+  return data
+    .filter(row =>
+      String(row[1]).trim().toUpperCase() === type &&
+      String(row[6]).trim().toUpperCase() === "ACTIVE" &&
+      (
+        String(row[3]).trim().toLowerCase() === lang ||
+        String(row[3]).trim().toLowerCase() === "all"
+      )
+    )
+    .map(row => ({
+      categoryId: row[0],
+      categoryType: row[1],
+      categoryName: row[2],
+      language: row[3],
+      imageUrl: row[4],
+      publicId: row[5],
+      status: row[6],
+      updatedAt: row[7]
+    }));
+}
+
+
+// อัปโหลดภาพปกหมวดหมู่ขึ้น Cloudinary
+function uploadCategoryCoverImage(
+  categoryId,
+  categoryType,
+  categoryName,
+  language,
+  dataUrl,
+  fileName,
+  adminPin
+) {
+  verifyAdminUploadPin_(adminPin);
+
+  if (!categoryId || !categoryType ||
+      !categoryName || !dataUrl || !fileName) {
+    throw new Error("กรุณากรอกข้อมูลภาพปกให้ครบ");
+  }
+
+  const type = String(categoryType).trim().toUpperCase();
+  const lang = String(language || "all").trim().toLowerCase();
+
+  if (!["MAIN", "SUB"].includes(type)) {
+    throw new Error("CategoryType ต้องเป็น MAIN หรือ SUB");
+  }
+
+  if (!["all", "th", "en", "ja"].includes(lang)) {
+    throw new Error("Language ไม่ถูกต้อง");
+  }
+
+  const match = String(dataUrl).match(
+    /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
+  );
+
+  if (!match) {
+    throw new Error("รองรับเฉพาะ JPG, PNG และ WEBP");
+  }
+
+  const mimeType = match[1];
+  const bytes = Utilities.base64Decode(match[2]);
+
+  if (bytes.length > 5 * 1024 * 1024) {
+    throw new Error("ภาพต้องมีขนาดไม่เกิน 5 MB");
+  }
+
+  const sheet = getCategoryImageSheet_();
+
+  const safeName = String(fileName)
+    .replace(/[\\/:*?"<>|]/g, "_")
+    .slice(0, 100);
+
+  const imageId = "CAT-" + Utilities.getUuid();
+
+  const blob = Utilities.newBlob(
+    bytes,
+    mimeType,
+    safeName
+  );
+
+  const uploaded = uploadToCloudinary_(
+    blob,
+    "category_" + imageId
+  );
+
+  const lock = LockService.getScriptLock();
+  const changedRows = [];
+  let newRowNumber = null;
+
+  try {
+    lock.waitLock(10000);
+
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow >= 2) {
+      const records = sheet
+        .getRange(2, 1, lastRow - 1, 8)
+        .getDisplayValues();
+
+      records.forEach((row, index) => {
+        if (
+          String(row[0]).trim() === String(categoryId).trim() &&
+          String(row[1]).trim().toUpperCase() === type &&
+          String(row[3]).trim().toLowerCase() === lang &&
+          String(row[6]).trim().toUpperCase() === "ACTIVE"
+        ) {
+          const rowNumber = index + 2;
+          changedRows.push(rowNumber);
+
+          sheet.getRange(rowNumber, 7).setValue("INACTIVE");
+        }
+      });
+    }
+
+    sheet.appendRow([
+      categoryId,
+      type,
+      categoryName,
+      lang,
+      uploaded.imageUrl,
+      uploaded.publicId,
+      "ACTIVE",
+      new Date()
+    ]);
+
+    newRowNumber = sheet.getLastRow();
+
+    return {
+      success: true,
+      imageUrl: uploaded.imageUrl,
+      message: "อัปโหลดภาพปกสำเร็จ"
+    };
+
+  } catch (error) {
+
+    if (newRowNumber !== null) {
+      sheet.deleteRow(newRowNumber);
+    }
+
+    changedRows.forEach(rowNumber => {
+      sheet.getRange(rowNumber, 7).setValue("ACTIVE");
+    });
+
+    try {
+      deleteFromCloudinary_(uploaded.publicId);
+    } catch (cleanupError) {
+      Logger.log(cleanupError.message);
+    }
+
+    throw new Error("บันทึกภาพปกไม่สำเร็จ: " + error.message);
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
