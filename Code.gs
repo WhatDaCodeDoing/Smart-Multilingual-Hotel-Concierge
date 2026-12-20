@@ -937,36 +937,9 @@ function getCategoryImageSheet_() {
 }
 
 
+
 // อ่านภาพปกหมวดหมู่
 function getCategoryImages(categoryType, language) {
-  
-function getAdminCategoryCovers(adminPin) {
-  verifyAdminUploadPin_(adminPin);
-
-  const sheet = getCategoryImageSheet_();
-  const lastRow = sheet.getLastRow();
-
-  if (lastRow < 2) return [];
-
-  const data = sheet.getRange(2, 1, lastRow - 1, 8)
-    .getDisplayValues();
-
-  return data
-    .map((row, index) => ({
-      rowNumber: index + 2,
-      categoryId: row[0],
-      categoryType: row[1],
-      categoryName: row[2],
-      language: row[3],
-      imageUrl: row[4],
-      publicId: row[5],
-      status: row[6]
-    }))
-    .filter(item =>
-      String(item.status).toUpperCase() === "ACTIVE"
-    );
-}
-
   const sheet = getCategoryImageSheet_();
   const lastRow = sheet.getLastRow();
 
@@ -997,6 +970,35 @@ function getAdminCategoryCovers(adminPin) {
       status: row[6],
       updatedAt: row[7]
     }));
+}
+
+
+// โหลดรายการภาพปกทั้งหมดสำหรับแอดมิน
+function getAdminCategoryCovers(adminPin) {
+  verifyAdminUploadPin_(adminPin);
+
+  const sheet = getCategoryImageSheet_();
+  const lastRow = sheet.getLastRow();
+
+  if (lastRow < 2) return [];
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 8)
+    .getDisplayValues();
+
+  return data
+    .map((row, index) => ({
+      rowNumber: index + 2,
+      categoryId: row[0],
+      categoryType: row[1],
+      categoryName: row[2],
+      language: row[3],
+      imageUrl: row[4],
+      publicId: row[5],
+      status: row[6]
+    }))
+    .filter(item =>
+      String(item.status).toUpperCase() === "ACTIVE"
+    );
 }
 
 
