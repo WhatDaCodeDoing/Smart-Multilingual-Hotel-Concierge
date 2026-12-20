@@ -308,6 +308,31 @@
   .back-button:hover {
     background: #eaf1ec;
   }
+  /* MAIN CATEGORY COVER */
+.category {
+  position: relative;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  color: white;
+  isolation: isolate;
+}
+
+.category::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+  z-index: -1;
+}
+
+.category span,
+.category div {
+  position: relative;
+  z-index: 1;
+  color: white;
+  text-shadow: 0 1px 5px rgba(0,0,0,0.7);
+}
 
   #placeStatus {
     font-size: 15px;
@@ -1153,6 +1178,57 @@
     Upload Image
   </button>
       <p id="adminUploadStatus"></p>
+      
+<!-- CATEGORY COVER IMAGE MANAGER -->
+<hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
+
+<h3 style="color:#244b3b;">🖼️ จัดการภาพปกหมวดหมู่</h3>
+
+<label>ประเภทหมวดหมู่</label>
+<select id="categoryImageType"
+onchange="loadCategoryImageOptions()"
+  style="width:100%;padding:12px;margin:8px 0;">
+  <option value="MAIN">หมวดหมู่หลัก</option>
+  <option value="SUB">หมวดหมู่ย่อย</option>
+</select>
+
+<label>เลือกหมวดหมู่</label>
+<select id="categoryImageId"
+  onchange="updateCategoryImageName()"
+  style="width:100%;padding:12px;margin:8px 0;">
+  <option value="">-- เลือกหมวดหมู่ --</option>
+</select>
+
+<label>ชื่อหมวดหมู่</label>
+<input id="categoryImageName"
+  type="text"
+  readonly
+  placeholder="ระบบจะแสดงชื่อหมวดหมู่อัตโนมัติ"
+  style="width:100%;padding:12px;margin:8px 0;background:#f3f3f3;">
+
+<label>ภาษาของภาพปก</label>
+<select id="categoryImageLanguage"
+  style="width:100%;padding:12px;margin:8px 0;">
+  <option value="all">ทุกภาษา</option>
+  <option value="th">ไทย</option>
+  <option value="en">English</option>
+  <option value="ja">日本語</option>
+</select>
+
+<label>เลือกรูปภาพปก</label>
+<input id="categoryCoverFile"
+  type="file"
+  accept="image/jpeg,image/png,image/webp"
+  style="width:100%;padding:12px;margin:8px 0;">
+
+<button onclick="submitCategoryCover()"
+  style="width:100%;padding:14px;border:0;
+  border-radius:25px;background:#244b3b;
+  color:white;font-weight:bold;">
+  อัปโหลดภาพปก
+</button>
+
+<p id="categoryCoverStatus"></p>
 
 <hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
 
@@ -1260,6 +1336,7 @@ function updateGalleryLanguage() {
 
      function changeLanguage(lang, button) {
       currentLanguage = lang;
+      loadMainCategoryCovers();
        updateGalleryLanguage(); updateFeedbackLanguage();
       const words = translations[lang];
 
@@ -1311,6 +1388,36 @@ const categoryNames = {
 
 let allPlaces = [];
 let currentCategory = null;
+
+// ==========================================
+// LOAD MAIN CATEGORY COVER IMAGES
+// ==========================================
+
+function loadMainCategoryCovers() {
+  google.script.run
+    .withSuccessHandler(function(images) {
+      const covers = {};
+
+      (images || []).forEach(function(item) {
+        covers[item.categoryId] = item.imageUrl;
+      });
+
+      document.querySelectorAll(".category").forEach(function(button) {
+        const categoryId = button.getAttribute("onclick")
+          .match(/selectCategory\('([^']+)'\)/)?.[1];
+
+        if (categoryId && covers[categoryId]) {
+          button.style.backgroundImage =
+            'linear-gradient(rgba(0,0,0,0.38), rgba(0,0,0,0.38)), url("' +
+            covers[categoryId] + '")';
+        }
+      });
+    })
+    .withFailureHandler(function(error) {
+      console.error("โหลดภาพปกหมวดหมู่ไม่สำเร็จ:", error);
+    })
+    .getCategoryImages("MAIN", currentLanguage);
+}
 
 let selectedPlace = null;
 let selectedPlaceCategory = null;
@@ -2015,6 +2122,7 @@ function openAdminPanel() {
   // เปิดหน้า ADMIN
   const panel = document.getElementById("adminPanel");
   panel.style.display = "block";
+  loadCategoryImageOptions();
 
   panel.scrollIntoView({ behavior: "smooth" });
 
@@ -2044,13 +2152,14 @@ function openAdminPanel() {
 
   if (allPlaces.length > 0) {
     fillPlaceOptions(allPlaces);
-    return;
   }
 
+  else {
   google.script.run
     .withSuccessHandler(function(places) {
       allPlaces = places || [];
       fillPlaceOptions(allPlaces);
+      loadCategoryImageOptions();
     })
     .withFailureHandler(function(error) {
       status.textContent = "โหลดสถานที่ไม่สำเร็จ: " + error.message;
@@ -2227,6 +2336,142 @@ function loadAdminImages() {
       status.textContent = "โหลดไม่สำเร็จ: " + error.message;
     })
     .getAllImagesForAdmin(pin);
+}
+
+
+// ==========================================
+// CATEGORY IMAGE DROPDOWN
+// ==========================================
+
+function loadCategoryImageOptions() {
+  const type = document.getElementById("categoryImageType").value;
+  const select = document.getElementById("categoryImageId");
+  const nameInput = document.getElementById("categoryImageName");
+
+  select.innerHTML = '<option value="">-- เลือกหมวดหมู่ --</option>';
+  nameInput.value = "";
+
+  if (type === "MAIN") {
+    const categories = [
+      { id: "food", th: "อาหารและเครื่องดื่ม" },
+      { id: "shopping", th: "ช้อปปิ้งและตลาด" },
+      { id: "services", th: "บริการจำเป็น" },
+      { id: "beauty", th: "ความงามและสุขภาพ" }
+    ];
+
+    categories.forEach(function(category) {
+      const option = document.createElement("option");
+      option.value = category.id;
+      option.textContent = category.th;
+      option.dataset.name = category.th;
+      select.appendChild(option);
+    });
+
+  } else {
+    google.script.run
+      .withSuccessHandler(function(places) {
+        const categories = {};
+
+        (places || []).forEach(function(place) {
+          const id = String(place.subcategoryTh || "").trim();
+
+          if (id && !categories[id]) {
+            categories[id] = id;
+          }
+        });
+
+        Object.keys(categories).sort().forEach(function(id) {
+          const option = document.createElement("option");
+          option.value = id;
+          option.textContent = id;
+          option.dataset.name = id;
+          select.appendChild(option);
+        });
+      })
+      .withFailureHandler(function(error) {
+        console.error("โหลดหมวดย่อยไม่สำเร็จ:", error);
+      })
+      .getPlaces();
+  }
+}
+
+function updateCategoryImageName() {
+  const select = document.getElementById("categoryImageId");
+  const selected = select.options[select.selectedIndex];
+
+  document.getElementById("categoryImageName").value =
+    selected && selected.value ? selected.dataset.name || selected.textContent : "";
+}
+
+// ==========================================
+// CATEGORY COVER IMAGE UPLOAD
+// ==========================================
+
+function submitCategoryCover() {
+  const type = document.getElementById("categoryImageType").value;
+  const categoryId = document.getElementById("categoryImageId").value.trim();
+  const categoryName = document.getElementById("categoryImageName").value.trim();
+  const language = document.getElementById("categoryImageLanguage").value;
+  const fileInput = document.getElementById("categoryCoverFile");
+  const pin = document.getElementById("adminUploadPin").value;
+  const status = document.getElementById("categoryCoverStatus");
+  const button = document.querySelector(
+    '#adminPanel button[onclick="submitCategoryCover()"]'
+  );
+
+  const file = fileInput.files[0];
+
+  if (!categoryId || !categoryName || !file || !pin) {
+    status.textContent = "กรุณากรอกข้อมูล เลือกรูป และกรอก ADMIN PIN";
+    return;
+  }
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    status.textContent = "รองรับเฉพาะ JPG, PNG และ WEBP";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    status.textContent = "รูปภาพต้องมีขนาดไม่เกิน 5 MB";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "กำลังอัปโหลดภาพปก...";
+
+  const reader = new FileReader();
+
+  reader.onload = function(event) {
+    google.script.run
+      .withSuccessHandler(function(result) {
+        button.disabled = false;
+        status.textContent = result.message;
+
+        fileInput.value = "";
+        document.getElementById("categoryImageId").value = "";
+        document.getElementById("categoryImageName").value = "";
+      })
+      .withFailureHandler(function(error) {
+        button.disabled = false;
+        status.textContent = "อัปโหลดไม่สำเร็จ: " + error.message;
+      })
+      .uploadCategoryCoverImage(
+        categoryId,
+        type,
+        categoryName,
+        language,
+        event.target.result,
+        file.name,
+        pin
+      );
+  };
+
+  reader.onerror = function() {
+    button.disabled = false;
+    status.textContent = "ไม่สามารถอ่านไฟล์รูปภาพได้";
+  };
+
+  reader.readAsDataURL(file);
 }
 
 
@@ -2474,6 +2719,8 @@ document.addEventListener(
   initializeFeedbackInvitation
 );
 
+// โหลดภาพปกหมวดหลักเมื่อเปิดเว็บไซต์
+loadMainCategoryCovers();
 
   </script>
 
