@@ -1235,6 +1235,27 @@ onchange="loadCategoryImageOptions()"
 
 <hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
 
+<h3 style="color:#244b3b;">🗑️ จัดการภาพปกที่อัปโหลด</h3>
+
+<button onclick="loadAdminCategoryCovers()"
+  style="width:100%;padding:13px;
+  border:1px solid #244b3b;
+  border-radius:25px;background:white;
+  color:#244b3b;font-weight:bold;">
+  โหลดรายการภาพปก
+</button>
+
+<p id="adminCategoryCoverStatus"></p>
+
+<div id="adminCategoryCoverList"
+  style="display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+  gap:12px;margin:15px 0;">
+</div>
+
+
+<hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
+
 <h3 style="color:#244b3b;">🖼️ จัดการรูปภาพทั้งหมด</h3>
 
 <button onclick="loadAdminImages()"
@@ -2406,6 +2427,97 @@ function loadAdminImages() {
       status.textContent = "โหลดไม่สำเร็จ: " + error.message;
     })
     .getAllImagesForAdmin(pin);
+}
+
+
+function loadAdminCategoryCovers() {
+  const pin = document.getElementById("adminUploadPin").value;
+  const status = document.getElementById("adminCategoryCoverStatus");
+  const list = document.getElementById("adminCategoryCoverList");
+
+  if (!pin) {
+    status.textContent = "กรุณากรอก ADMIN PIN ก่อน";
+    return;
+  }
+
+  status.textContent = "กำลังโหลดรายการภาพปก...";
+  list.innerHTML = "";
+
+  google.script.run
+    .withSuccessHandler(function(images) {
+      list.innerHTML = "";
+
+      if (!images || images.length === 0) {
+        status.textContent = "ยังไม่มีภาพปกที่ใช้งานอยู่";
+        return;
+      }
+
+      images.forEach(function(item) {
+        const card = document.createElement("div");
+        card.style.cssText =
+          "border:1px solid #ddd;border-radius:12px;padding:10px;";
+
+        const img = document.createElement("img");
+        img.src = item.imageUrl;
+        img.alt = item.categoryName;
+        img.style.cssText =
+          "width:100%;height:110px;object-fit:cover;border-radius:8px;";
+
+        const info = document.createElement("p");
+        info.textContent =
+          item.categoryType + " | " +
+          item.categoryName + " | " + item.language;
+        info.style.cssText = "font-size:12px;";
+
+        const button = document.createElement("button");
+        button.textContent = "🗑️ ลบภาพปก";
+        button.style.cssText =
+          "width:100%;padding:9px;border:0;border-radius:18px;" +
+          "background:#b83232;color:white;font-weight:bold;";
+
+        button.onclick = function() {
+          deleteAdminCategoryCover(item.rowNumber, card);
+        };
+
+        card.appendChild(img);
+        card.appendChild(info);
+        card.appendChild(button);
+        list.appendChild(card);
+      });
+
+      status.textContent = "พบภาพปก " + images.length + " รายการ";
+    })
+    .withFailureHandler(function(error) {
+      status.textContent = "โหลดไม่สำเร็จ: " + error.message;
+    })
+    .getAdminCategoryCovers(pin);
+}
+
+
+function deleteAdminCategoryCover(rowNumber, card) {
+  const pin = document.getElementById("adminUploadPin").value;
+  const status = document.getElementById("adminCategoryCoverStatus");
+
+  if (!pin) {
+    status.textContent = "กรุณากรอก ADMIN PIN ก่อน";
+    return;
+  }
+
+  if (!confirm("ยืนยันลบภาพปกนี้หรือไม่?")) {
+    return;
+  }
+
+  status.textContent = "กำลังลบภาพปก...";
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      card.remove();
+      status.textContent = result.message;
+    })
+    .withFailureHandler(function(error) {
+      status.textContent = "ลบไม่สำเร็จ: " + error.message;
+    })
+    .deleteCategoryCoverImage(rowNumber, pin);
 }
 
 
