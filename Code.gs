@@ -939,6 +939,34 @@ function getCategoryImageSheet_() {
 
 // อ่านภาพปกหมวดหมู่
 function getCategoryImages(categoryType, language) {
+  
+function getAdminCategoryCovers(adminPin) {
+  verifyAdminUploadPin_(adminPin);
+
+  const sheet = getCategoryImageSheet_();
+  const lastRow = sheet.getLastRow();
+
+  if (lastRow < 2) return [];
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 8)
+    .getDisplayValues();
+
+  return data
+    .map((row, index) => ({
+      rowNumber: index + 2,
+      categoryId: row[0],
+      categoryType: row[1],
+      categoryName: row[2],
+      language: row[3],
+      imageUrl: row[4],
+      publicId: row[5],
+      status: row[6]
+    }))
+    .filter(item =>
+      String(item.status).toUpperCase() === "ACTIVE"
+    );
+}
+
   const sheet = getCategoryImageSheet_();
   const lastRow = sheet.getLastRow();
 
@@ -1099,6 +1127,60 @@ function uploadCategoryCoverImage(
     }
 
     throw new Error("บันทึกภาพปกไม่สำเร็จ: " + error.message);
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// ==========================================
+// DELETE CATEGORY COVER IMAGE - ADMIN
+// ==========================================
+
+function deleteCategoryCoverImage(rowNumber, adminPin) {
+  verifyAdminUploadPin_(adminPin);
+
+  const sheet = getCategoryImageSheet_();
+  const row = Number(rowNumber);
+
+  if (!Number.isInteger(row) || row < 2 || row > sheet.getLastRow()) {
+    throw new Error("ไม่พบรายการภาพปก");
+  }
+
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const record = sheet.getRange(row, 1, 1, 8)
+      .getDisplayValues()[0];
+
+    if (String(record[6]).toUpperCase() !== "ACTIVE") {
+      throw new Error("ภาพปกนี้ถูกปิดใช้งานแล้ว");
+    }
+
+    const publicId = String(record[5]).trim();
+
+    // ปิดการแสดงภาพก่อน
+    sheet.getRange(row, 7).setValue("INACTIVE");
+
+    try {
+      if (publicId) {
+        deleteFromCloudinary_(publicId);
+      }
+    } catch (error) {
+      // คืนสถานะหากลบไฟล์ไม่สำเร็จ
+      sheet.getRange(row, 7).setValue("ACTIVE");
+      throw new Error("ลบภาพจาก Cloudinary ไม่สำเร็จ: " + error.message);
+    }
+
+    return {
+      success: true,
+      message: "ลบภาพปกสำเร็จ"
+    };
 
   } finally {
     if (lock.hasLock()) {
