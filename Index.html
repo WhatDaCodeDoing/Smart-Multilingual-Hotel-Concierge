@@ -845,6 +845,65 @@
 }
 
 
+/* ==========================================
+   IMAGE LIGHTBOX
+========================================== */
+
+#imageLightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.92);
+  align-items: center;
+  justify-content: center;
+  padding: 55px 15px 20px;
+}
+
+#imageLightbox.active {
+  display: flex;
+}
+
+#lightboxImage {
+  display: block;
+  max-width: 95vw;
+  max-height: 90vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+#lightboxClose {
+  position: absolute;
+  top: 15px;
+  right: 18px;
+  width: 48px;
+  height: 48px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: rgba(0,0,0,.6);
+  color: white;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 10001;
+}
+
+#lightboxClose:hover {
+  background: white;
+  color: #244b3b;
+}
+
+@media (max-width: 600px) {
+  #lightboxImage {
+    max-width: 98vw;
+    max-height: 85vh;
+  }
+}
+
+
+
 </style>
 
 </head>
@@ -1834,7 +1893,11 @@ img.src = fileIdMatch
   : item.imageUrl;
         img.alt = item.caption || "Place photo";
         img.loading = "lazy";
+        img.style.cursor = "zoom-in";
 
+img.onclick = function() {
+  openImageLightbox(img.src, img.alt);
+};
         img.style.width = "100%";
         img.style.aspectRatio = "4 / 3";
         img.style.objectFit = "cover";
@@ -1862,6 +1925,41 @@ img.src = fileIdMatch
     .getPlaceImages(placeId);
 }
 
+// ==========================================
+// IMAGE LIGHTBOX
+// ==========================================
+
+function openImageLightbox(imageUrl, imageAlt) {
+  const lightbox = document.getElementById("imageLightbox");
+  const image = document.getElementById("lightboxImage");
+
+  if (!lightbox || !image) return;
+
+  image.src = imageUrl;
+  image.alt = imageAlt || "Gallery image";
+
+  lightbox.style.display = "flex";
+  document.body.style.overflow = "hidden";
+}
+
+function closeImageLightbox() {
+  const lightbox = document.getElementById("imageLightbox");
+  const image = document.getElementById("lightboxImage");
+
+  if (!lightbox) return;
+
+  lightbox.style.display = "none";
+  document.body.style.overflow = "";
+
+  if (image) image.src = "";
+}
+
+// ปิดด้วยปุ่ม Escape
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") {
+    closeImageLightbox();
+  }
+});
     
 // ปิดหน้าต่างรายละเอียด
 function closePlaceDetails() {
@@ -2378,6 +2476,28 @@ document.addEventListener(
 
 
   </script>
+
+<!-- IMAGE LIGHTBOX -->
+<div id="imageLightbox"
+  onclick="closeImageLightbox()"
+  style="display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.92);z-index:100000;
+  align-items:center;justify-content:center;
+  padding:20px;">
+
+  <button onclick="event.stopPropagation();closeImageLightbox()"
+    style="position:absolute;top:20px;right:20px;
+    width:44px;height:44px;border:0;border-radius:50%;
+    background:white;color:#222;font-size:26px;
+    cursor:pointer;z-index:2;">
+    ×
+  </button>
+
+  <img id="lightboxImage"
+    onclick="event.stopPropagation()"
+    style="max-width:95%;max-height:90vh;
+    object-fit:contain;border-radius:10px;">
+</div>
 
 </body>
 </html>
