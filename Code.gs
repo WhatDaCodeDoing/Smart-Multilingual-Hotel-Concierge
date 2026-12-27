@@ -48,36 +48,35 @@ function getPlaces() {
       subcategoryEn: row[8],
       subcategoryJa: row[9],
 
+      
       address: row[10],
       distance: row[11],
+      addressEn: row[12],
+      addressJa: row[13],
 
       hours: {
-        monday: row[12],
-        tuesday: row[13],
-        wednesday: row[14],
-        thursday: row[15],
-        friday: row[16],
-        saturday: row[17],
-        sunday: row[18]
+        monday: row[14],
+        tuesday: row[15],
+        wednesday: row[16],
+        thursday: row[17],
+        friday: row[18],
+        saturday: row[19],
+        sunday: row[20]
       },
 
-      mapsLink: row[19],
+      mapsLink: row[21],
 
-      descriptionTh: row[20],
-      descriptionEn: row[21],
-      descriptionJa: row[22],
+      descriptionTh: row[22],
+      descriptionEn: row[23],
+      descriptionJa: row[24],
 
-      phone: row[23],
+      phone: row[25],
 
-      priceTh: row[24],
-      priceEn: row[25],
-      priceJa: row[26],
+      priceTh: row[26],
+      priceEn: row[27],
+      priceJa: row[28],
 
-      lastUpdated: row[27],
-
-      // ที่อยู่เพิ่มเติม
-      addressEn: row[28],
-      addressJa: row[29]
+      lastUpdated: row[29]
     }));
 
   Logger.log("Total places: " + places.length);
