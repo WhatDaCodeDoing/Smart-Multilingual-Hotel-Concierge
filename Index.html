@@ -1795,6 +1795,29 @@ google.script.run
 
 }
 
+// แปลงหน่วยระยะทางตามภาษาที่เลือก
+function formatDistance(value, lang) {
+  const str = String(value || "").trim();
+
+  if (!str) return "";
+
+  const match = str.match(/([\d.,]+)/);
+  if (!match) return str;
+
+  const number = match[1];
+  const isKm = /กิโล|km/i.test(str);
+
+  if (lang === "en") {
+    return number + (isKm ? " kilometers" : " meters");
+  }
+
+  if (lang === "ja") {
+    return number + (isKm ? " キロメートル" : " メートル");
+  }
+
+  return number + (isKm ? " กิโลเมตร" : " เมตร");
+}
+
 
 function showPlaces(category) {
   const dayKeys = [
@@ -1909,29 +1932,6 @@ const currentMinutes =
 
     return number;
   }
-  
-// แปลงหน่วยระยะทางตามภาษาที่เลือก
-function formatDistance(value, lang) {
-  const str = String(value || "").trim();
-
-  if (!str) return "";
-
-  const match = str.match(/([\d.,]+)/);
-  if (!match) return str;
-
-  const number = match[1];
-  const isKm = /กิโล|km/i.test(str);
-
-  if (lang === "en") {
-    return number + (isKm ? " kilometers" : " meters");
-  }
-
-  if (lang === "ja") {
-    return number + (isKm ? " キロメートル" : " メートル");
-  }
-
-  return number + (isKm ? " กิโลเมตร" : " เมตร");
-}
 
 
   // ตรวจสอบเวลาเปิด-ปิด
