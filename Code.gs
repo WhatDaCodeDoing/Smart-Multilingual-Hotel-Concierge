@@ -87,11 +87,14 @@ function getPlaces() {
   return places;
 }
 
-
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Smart Multilingual Hotel Concierge')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .addMetaTag(
+      'google-site-verification',
+      'HIakOyhontcOAr5z8Fw3qzzOnC_AmqesECkH9gDQnWc'
+    );
 }
 
 function testPlaceHours() {
