@@ -930,7 +930,259 @@
   }
 }
 
+/* =========================================
+ELEGANT NATURE — NEW VISUAL THEME
+========================================= */
 
+:root {
+--nature-green: #244b3b;
+--nature-green-dark: #19392d;
+--nature-cream: #f5f1e8;
+--nature-white: #fffdf8;
+--nature-sand: #e8dfcf;
+--nature-text: #343d35;
+--nature-muted: #777d73;
+--nature-border: #e7e1d6;
+}
+
+/* GLOBAL */
+
+body {
+font-family: Arial, sans-serif;
+background: var(--nature-cream);
+color: var(--nature-text);
+line-height: 1.75;
+letter-spacing: 0.1px;
+}
+
+/* HEADER */
+
+header {
+background: var(--nature-green);
+color: var(--nature-white);
+padding: 48px 20px;
+}
+
+header h1 {
+letter-spacing: 1px;
+font-weight: 600;
+line-height: 1.35;
+}
+
+header p {
+color: #e4e9df;
+line-height: 1.8;
+}
+
+/* LANGUAGE SELECTOR */
+
+.language {
+padding: 22px 12px;
+gap: 10px;
+}
+
+.language button {
+background: var(--nature-white);
+border-color: var(--nature-border);
+color: var(--nature-green);
+transition: all .25s ease;
+}
+
+.language button.active {
+background: var(--nature-green);
+border-color: var(--nature-green);
+color: white;
+}
+
+/* MAIN CONTENT */
+
+main {
+max-width: 1240px;
+padding-top: 28px;
+padding-bottom: 60px;
+}
+
+.welcome {
+margin: 30px 0 42px;
+}
+
+.welcome h2 {
+color: var(--nature-green);
+line-height: 1.4;
+letter-spacing: .3px;
+}
+
+.welcome p {
+color: var(--nature-muted);
+max-width: 680px;
+margin: 12px auto;
+line-height: 1.9;
+}
+
+/* CATEGORY CARDS */
+
+.category {
+background-color: var(--nature-white);
+border-radius: 12px;
+}
+
+.category:hover {
+filter: brightness(.96);
+}
+
+.category-label {
+color: var(--nature-green);
+line-height: 1.5;
+letter-spacing: .2px;
+}
+
+/* PLACE LIST */
+
+#placePage h2 {
+color: var(--nature-green);
+line-height: 1.45;
+}
+
+.back-button {
+background: var(--nature-white);
+border-color: var(--nature-border);
+transition: all .2s ease;
+}
+
+.back-button:hover {
+background: var(--nature-sand);
+}
+
+.place-card {
+background: var(--nature-white);
+border: 1px solid var(--nature-border);
+border-radius: 12px;
+box-shadow: 0 3px 12px rgba(36,75,59,.045);
+}
+
+.place-card:hover {
+box-shadow: 0 8px 22px rgba(36,75,59,.10);
+}
+
+.place-card h3 {
+color: var(--nature-green);
+line-height: 1.55;
+}
+
+.place-card p {
+color: var(--nature-muted);
+line-height: 1.7;
+}
+
+/* PLACE DETAILS */
+
+.place-modal {
+background: rgba(24, 39, 30, .65);
+backdrop-filter: blur(5px);
+}
+
+.place-modal-content {
+background: var(--nature-white);
+border: 1px solid var(--nature-border);
+border-radius: 16px;
+box-shadow: 0 20px 60px rgba(0,0,0,.16);
+}
+
+.place-modal-content h2,
+.place-modal-content h3 {
+color: var(--nature-green);
+line-height: 1.5;
+}
+
+.place-modal-content p {
+color: var(--nature-text);
+line-height: 1.9;
+font-size: 16px;
+}
+
+#detailHours {
+background: var(--nature-cream);
+border: 1px solid var(--nature-border);
+border-radius: 12px;
+line-height: 2;
+}
+
+.modal-close {
+background: var(--nature-cream);
+color: var(--nature-green);
+}
+
+#detailMapsLink,
+#detailCallLink {
+background: var(--nature-green);
+border-radius: 8px;
+transition: background .2s ease;
+}
+
+#detailMapsLink:hover,
+#detailCallLink:hover {
+background: var(--nature-green-dark);
+}
+
+/* GALLERY */
+
+.place-gallery img {
+border-radius: 10px;
+}
+
+/* FOOTER */
+
+footer {
+background: var(--nature-green);
+color: #e5e9df;
+line-height: 1.8;
+}
+
+/* FEEDBACK */
+
+#feedbackWelcome,
+#feedbackFormPanel {
+background: var(--nature-white);
+border-color: var(--nature-border);
+}
+
+.feedback-title {
+color: var(--nature-green);
+}
+
+.feedback-copy {
+line-height: 1.8;
+}
+
+.feedback-primary {
+background: var(--nature-green);
+}
+
+.feedback-secondary {
+color: var(--nature-green);
+border-color: var(--nature-border);
+}
+
+/* MOBILE REFINEMENT */
+
+@media (max-width: 600px) {
+header {
+padding: 32px 16px;
+}
+
+main {
+padding: 18px 14px 40px;
+}
+
+.welcome {
+margin: 22px 0 30px;
+}
+
+.place-modal-content p {
+font-size: 15px;
+line-height: 1.85;
+}
+}
 
 </style>
 
