@@ -1434,6 +1434,114 @@ line-height: 1.85;
   </button>
       <p id="adminUploadStatus"></p>
       
+
+<!-- ===================================== -->
+<!-- PLACE RICH TEXT EDITOR -->
+<!-- ===================================== -->
+
+<hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
+
+<h3 style="color:#244b3b;">📝 จัดการรายละเอียดสถานที่</h3>
+
+<label>ภาษาของเนื้อหา</label>
+<select id="placeContentLanguage"
+  style="width:100%;padding:12px;margin:8px 0;">
+  <option value="th">ภาษาไทย</option>
+  <option value="en">English</option>
+  <option value="ja">日本語</option>
+</select>
+
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;">
+
+  <button type="button" onclick="formatPlaceContent('bold')">B</button>
+  <button type="button" onclick="formatPlaceContent('italic')">I</button>
+  <button type="button" onclick="formatPlaceContent('underline')">U</button>
+
+  <select id="placeContentHeading"
+    onchange="formatPlaceHeading(this.value)"
+    style="padding:7px;">
+    <option value="">รูปแบบข้อความ</option>
+    <option value="p">ข้อความปกติ</option>
+    <option value="h2">หัวข้อใหญ่</option>
+    <option value="h3">หัวข้อย่อย</option>
+  </select>
+
+  <input type="color"
+    title="เลือกสีตัวอักษร"
+    onchange="formatPlaceColor(this.value)"
+    style="width:42px;height:36px;">
+
+  <select onchange="formatPlaceFontSize(this.value)"
+    style="padding:7px;">
+    <option value="">ขนาดตัวอักษร</option>
+    <option value="2">เล็ก</option>
+    <option value="3">ปกติ</option>
+    <option value="4">ใหญ่</option>
+    <option value="5">ใหญ่มาก</option>
+    <option value="6">พิเศษ</option>
+  </select>
+
+  <button type="button" onclick="formatPlaceContent('insertUnorderedList')">• รายการ</button>
+  <button type="button" onclick="formatPlaceContent('insertOrderedList')">1. รายการ</button>
+  <button type="button" onclick="formatPlaceContent('justifyLeft')">ชิดซ้าย</button>
+  <button type="button" onclick="formatPlaceContent('justifyCenter')">กึ่งกลาง</button>
+  <button type="button" onclick="formatPlaceContent('justifyRight')">ชิดขวา</button>
+
+  <button type="button" onclick="insertPlaceContentImage()">🖼️ แทรกรูปภาพ</button>
+
+</div>
+
+<div id="placeContentEditor"
+  contenteditable="true"
+  style="
+    width:100%;
+    min-height:250px;
+    padding:15px;
+    border:1px solid #ccd8ce;
+    border-radius:12px;
+    background:#fff;
+    outline:none;
+    line-height:1.8;
+    overflow-wrap:anywhere;
+  ">
+</div>
+
+<p id="placeContentStatus"
+  style="font-size:14px;color:#52645a;">
+  เลือกสถานที่และภาษาเพื่อจัดการรายละเอียด
+</p>
+
+<button type="button"
+  onclick="loadPlaceContentEditor()"
+  style="
+    width:100%;
+    padding:12px;
+    margin:5px 0;
+    border:1px solid #244b3b;
+    border-radius:22px;
+    background:white;
+    color:#244b3b;
+    font-weight:bold;
+  ">
+  📂 โหลดเนื้อหา
+</button>
+
+<button type="button"
+  onclick="savePlaceContentEditor()"
+  style="
+    width:100%;
+    padding:14px;
+    margin:5px 0;
+    border:0;
+    border-radius:22px;
+    background:#244b3b;
+    color:white;
+    font-weight:bold;
+  ">
+  💾 บันทึกเนื้อหา
+</button>
+
+
 <!-- CATEGORY COVER IMAGE MANAGER -->
 <hr style="margin:25px 0;border:0;border-top:1px solid #ddd;">
 
@@ -2274,13 +2382,43 @@ document.getElementById("detailAddress").textContent =
   document.getElementById("detailDescriptionTitle").textContent =
     text.description;
 
-  const description =
+    const description =
     lang === "th" ? place.descriptionTh :
     lang === "ja" ? place.descriptionJa :
     place.descriptionEn;
 
-  document.getElementById("detailDescription").textContent =
-    description || text.noData;
+  const detailDescription =
+    document.getElementById("detailDescription");
+
+  // แสดงคำอธิบายเดิมไว้ก่อน
+  detailDescription.textContent = description || text.noData;
+
+  // โหลดเนื้อหา Rich Text จากฐานข้อมูล
+  const contentPlaceId = place.id;
+  const contentLanguage = lang;
+
+  google.script.run
+    .withSuccessHandler(function(content) {
+
+      // ป้องกันเนื้อหาของสถานที่เก่ามาแสดงทับสถานที่ใหม่
+      if (
+        !selectedPlace ||
+        selectedPlace.id !== contentPlaceId ||
+        currentLanguage !== contentLanguage
+      ) {
+        return;
+      }
+
+      if (content) {
+        detailDescription.innerHTML =
+          sanitizePlaceContentHtml(content);
+      }
+
+    })
+    .withFailureHandler(function(error) {
+      console.error("โหลดรายละเอียด Rich Text ไม่สำเร็จ:", error);
+    })
+    .getPlaceContent(contentPlaceId, contentLanguage);
 
   // ช่วงราคา
   const price =
@@ -3199,6 +3337,208 @@ document.addEventListener(
 
 // โหลดภาพปกหมวดหลักเมื่อเปิดเว็บไซต์
 loadMainCategoryCovers();
+
+// ==========================================
+// PLACE RICH TEXT EDITOR - FORMATTING
+// ==========================================
+
+function formatPlaceContent(command) {
+  const editor = document.getElementById("placeContentEditor");
+
+  editor.focus();
+  document.execCommand(command, false, null);
+}
+
+function formatPlaceHeading(tag) {
+  if (!tag) return;
+
+  const editor = document.getElementById("placeContentEditor");
+  editor.focus();
+
+  document.execCommand("formatBlock", false, tag);
+  document.getElementById("placeContentHeading").value = "";
+}
+
+function formatPlaceColor(color) {
+  const editor = document.getElementById("placeContentEditor");
+
+  editor.focus();
+  document.execCommand("foreColor", false, color);
+}
+
+function formatPlaceFontSize(size) {
+  if (!size) return;
+
+  const editor = document.getElementById("placeContentEditor");
+  editor.focus();
+
+  document.execCommand("fontSize", false, size);
+}
+
+// ==========================================
+// PLACE RICH TEXT EDITOR - LOAD CONTENT
+// ==========================================
+
+function loadPlaceContentEditor() {
+  const placeId = document.getElementById("adminPlaceSelect").value;
+  const language = document.getElementById("placeContentLanguage").value;
+  const editor = document.getElementById("placeContentEditor");
+  const status = document.getElementById("placeContentStatus");
+
+  if (!placeId) {
+    status.textContent = "กรุณาเลือกสถานที่ก่อนครับ";
+    return;
+  }
+
+  status.textContent = "กำลังโหลดเนื้อหา...";
+  editor.innerHTML = "";
+
+  google.script.run
+    .withSuccessHandler(function(content) {
+      editor.innerHTML = sanitizePlaceContentHtml(content || "");
+
+      status.textContent = content
+        ? "โหลดเนื้อหาเรียบร้อยแล้ว"
+        : "ยังไม่มีเนื้อหาภาษานี้ สามารถเริ่มเขียนใหม่ได้เลยครับ";
+    })
+    .withFailureHandler(function(error) {
+      status.textContent = "โหลดไม่สำเร็จ: " + error.message;
+    })
+    .getPlaceContent(placeId, language);
+}
+
+
+// ==========================================
+// PLACE RICH TEXT EDITOR - SAVE CONTENT
+// ==========================================
+
+function savePlaceContentEditor() {
+  const placeId = document.getElementById("adminPlaceSelect").value;
+  const language = document.getElementById("placeContentLanguage").value;
+  const editor = document.getElementById("placeContentEditor");
+  const pin = document.getElementById("adminUploadPin").value;
+  const status = document.getElementById("placeContentStatus");
+
+  if (!placeId) {
+    status.textContent = "กรุณาเลือกสถานที่ก่อนครับ";
+    return;
+  }
+
+  if (!pin) {
+    status.textContent = "กรุณากรอก PIN แอดมินก่อนครับ";
+    return;
+  }
+
+  const content = editor.innerHTML;
+
+  status.textContent = "กำลังบันทึกเนื้อหา...";
+
+  google.script.run
+    .withSuccessHandler(function(result) {
+      status.textContent = result.message || "บันทึกเรียบร้อยแล้ว";
+    })
+    .withFailureHandler(function(error) {
+      status.textContent = "บันทึกไม่สำเร็จ: " + error.message;
+    })
+    .savePlaceContent(placeId, language, content, pin);
+}
+
+
+// ==========================================
+// PLACE CONTENT - HTML SANITIZER
+// ==========================================
+
+function sanitizePlaceContentHtml(html) {
+  const allowedTags = [
+    "P", "BR", "STRONG", "B", "EM", "I", "U",
+    "H2", "H3", "UL", "OL", "LI", "SPAN",
+    "DIV", "IMG"
+  ];
+
+  const parser = new DOMParser();
+  const parsed = parser.parseFromString(
+    String(html || ""),
+    "text/html"
+  );
+
+  function cleanNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return document.createTextNode(node.textContent);
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return document.createDocumentFragment();
+    }
+
+    const tag = node.tagName;
+
+    if (!allowedTags.includes(tag)) {
+      const fragment = document.createDocumentFragment();
+
+      Array.from(node.childNodes).forEach(child => {
+        fragment.appendChild(cleanNode(child));
+      });
+
+      return fragment;
+    }
+
+    const clean = document.createElement(tag.toLowerCase());
+
+    if (tag === "IMG") {
+      const src = node.getAttribute("src") || "";
+
+      try {
+        const url = new URL(src);
+
+        if (url.protocol !== "https:") {
+          return document.createDocumentFragment();
+        }
+
+        clean.setAttribute("src", url.href);
+        clean.setAttribute(
+          "alt",
+          (node.getAttribute("alt") || "").slice(0, 200)
+        );
+      } catch (error) {
+        return document.createDocumentFragment();
+      }
+
+      return clean;
+    }
+
+    const style = node.getAttribute("style") || "";
+
+    const color = style.match(
+      /(?:^|;)\s*color\s*:\s*(#[0-9a-f]{3,8}|[a-z]{3,20})\s*(?:;|$)/i
+    );
+
+    const fontSize = style.match(
+      /(?:^|;)\s*font-size\s*:\s*(\d{1,2}(?:px|pt|em|rem|%))\s*(?:;|$)/i
+    );
+
+    const textAlign = style.match(
+      /(?:^|;)\s*text-align\s*:\s*(left|center|right|justify)\s*(?:;|$)/i
+    );
+
+    if (color) clean.style.color = color[1];
+    if (fontSize) clean.style.fontSize = fontSize[1];
+    if (textAlign) clean.style.textAlign = textAlign[1];
+
+    Array.from(node.childNodes).forEach(child => {
+      clean.appendChild(cleanNode(child));
+    });
+
+    return clean;
+  }
+
+  const output = document.createElement("div");
+
+  Array.from(parsed.body.childNodes).forEach(node => {
+    output.appendChild(cleanNode(node));
+  });
+
+  return output.innerHTML;
+}
 
   </script>
 
