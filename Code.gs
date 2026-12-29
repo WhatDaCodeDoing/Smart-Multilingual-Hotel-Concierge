@@ -1192,3 +1192,301 @@ function deleteCategoryCoverImage(rowNumber, adminPin) {
     }
   }
 }
+
+
+// ==========================================
+// PLACE CONTENT SYSTEM
+// RICH TEXT CONTENT DATABASE
+// ==========================================
+
+// ตรวจสอบชีต PlaceContent
+function getPlaceContentSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName("PlaceContent");
+
+  if (!sheet) {
+    throw new Error("ไม่พบชีต PlaceContent");
+  }
+
+  const expectedHeaders = [
+    "PlaceID",
+    "Language",
+    "Content",
+    "UpdatedAt"
+  ];
+
+  const headers = sheet.getRange(1, 1, 1, 4)
+    .getDisplayValues()[0];
+
+  if (headers.some((value, index) =>
+    String(value).trim() !== expectedHeaders[index]
+  )) {
+    throw new Error("หัวตาราง PlaceContent ไม่ถูกต้อง");
+  }
+
+  return sheet;
+}
+
+
+// โหลดเนื้อหาที่จัดรูปแบบแล้ว
+function getPlaceContent(placeId, language) {
+
+  if (!placeId) {
+    throw new Error("กรุณาระบุ Place ID");
+  }
+
+  const lang = String(language || "").trim().toLowerCase();
+
+  if (!["th", "en", "ja"].includes(lang)) {
+    throw new Error("ภาษาไม่ถูกต้อง");
+  }
+
+  const sheet = getPlaceContentSheet_();
+  const lastRow = sheet.getLastRow();
+
+  if (lastRow < 2) {
+    return "";
+  }
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 4)
+    .getValues();
+
+  const record = data.find(row =>
+    String(row[0]).trim() === String(placeId).trim() &&
+    String(row[1]).trim().toLowerCase() === lang
+  );
+
+  return record ? String(record[2] || "") : "";
+}
+
+
+// บันทึกเนื้อหาจากหน้าแอดมิน
+function savePlaceContent(placeId, language, content, adminPin) {
+
+  // ตรวจสอบ PIN ADMIN เดิม
+  verifyAdminUploadPin_(adminPin);
+
+  if (!placeId) {
+    throw new Error("กรุณาระบุ Place ID");
+  }
+
+  const lang = String(language || "").trim().toLowerCase();
+  const html = sanitizePlaceContentServer_(content || "");
+
+  if (!["th", "en", "ja"].includes(lang)) {
+    throw new Error("ภาษาไม่ถูกต้อง");
+  }
+
+  if (html.length > 30000) {
+    throw new Error("เนื้อหาต้องมีขนาดไม่เกิน 30,000 ตัวอักษร");
+  }
+
+  // ตรวจสอบว่า Place ID มีอยู่จริง
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const placeSheet = ss.getSheetByName("ชีต1");
+
+  if (!placeSheet) {
+    throw new Error("ไม่พบชีตข้อมูลสถานที่");
+  }
+
+  const places = placeSheet.getRange(
+    2, 1, Math.max(placeSheet.getLastRow() - 1, 0), 1
+  ).getDisplayValues().flat();
+
+  const exists = places.some(id =>
+    String(id).trim() === String(placeId).trim()
+  );
+
+  if (!exists) {
+    throw new Error("ไม่พบ Place ID นี้ในฐานข้อมูล");
+  }
+
+  const sheet = getPlaceContentSheet_();
+  const lock = LockService.getScriptLock();
+
+  try {
+    lock.waitLock(10000);
+
+    const lastRow = sheet.getLastRow();
+    let targetRow = -1;
+
+    if (lastRow >= 2) {
+      const data = sheet.getRange(2, 1, lastRow - 1, 2)
+        .getDisplayValues();
+
+      const index = data.findIndex(row =>
+        String(row[0]).trim() === String(placeId).trim() &&
+        String(row[1]).trim().toLowerCase() === lang
+      );
+
+      if (index !== -1) {
+        targetRow = index + 2;
+      }
+    }
+
+    const values = [
+      String(placeId).trim(),
+      lang,
+      html,
+      new Date()
+    ];
+
+    if (targetRow !== -1) {
+      sheet.getRange(targetRow, 1, 1, 4).setValues([values]);
+    } else {
+      sheet.appendRow(values);
+    }
+
+    return {
+      success: true,
+      message: "บันทึกเนื้อหาเรียบร้อยแล้ว"
+    };
+
+  } finally {
+    if (lock.hasLock()) {
+      lock.releaseLock();
+    }
+  }
+}
+
+
+// ==========================================
+// SERVER-SIDE HTML SANITIZER
+// ==========================================
+
+function sanitizePlaceContentServer_(html) {
+
+  let input = String(html || "");
+
+  // ตัดเนื้อหาจากแท็กอันตรายทั้งชุด
+  input = input.replace(
+    /<(script|style|iframe|object|embed|svg|math|form|template)[^>]*>[\s\S]*?<\/\1\s*>/gi,
+    ""
+  );
+
+  input = input.replace(/<!--[\s\S]*?-->/g, "");
+
+  const allowed = [
+    "p", "br", "strong", "b", "em", "i", "u",
+    "h2", "h3", "ul", "ol", "li", "span",
+    "div", "img"
+  ];
+
+  const voidTags = ["br", "img"];
+
+  function escapeText(text) {
+    return text.replace(/</g, "&lt;");
+  }
+
+  function cleanStyle(style) {
+    const result = [];
+
+    style.split(";").forEach(rule => {
+      const parts = rule.split(":");
+      if (parts.length < 2) return;
+
+      const key = parts[0].trim().toLowerCase();
+      const value = parts.slice(1).join(":").trim();
+
+      if (
+        key === "color" &&
+        /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(value)
+      ) {
+        result.push("color:" + value);
+      }
+
+      if (
+        key === "font-size" &&
+        /^(8|9|1[0-9]|2[0-4])(px|pt)$/.test(value)
+      ) {
+        result.push("font-size:" + value);
+      }
+
+      if (
+        key === "text-align" &&
+        /^(left|center|right|justify)$/i.test(value)
+      ) {
+        result.push("text-align:" + value);
+      }
+    });
+
+    return result.join(";");
+  }
+
+  const tokens = input.match(
+    /<\/?[a-zA-Z][^>]*>|[^<]+|</g
+  ) || [];
+
+  let output = "";
+
+  tokens.forEach(token => {
+
+    if (token === "<") {
+      output += "&lt;";
+      return;
+    }
+
+    if (!token.startsWith("<")) {
+      output += escapeText(token);
+      return;
+    }
+
+    const match = token.match(
+      /^<\s*(\/?)\s*([a-zA-Z0-9]+)([\s\S]*?)>/
+    );
+
+    if (!match) return;
+
+    const closing = match[1] === "/";
+    const tag = match[2].toLowerCase();
+
+    if (!allowed.includes(tag)) return;
+
+    if (closing) {
+      if (!voidTags.includes(tag)) {
+        output += "</" + tag + ">";
+      }
+      return;
+    }
+
+    if (tag === "img") {
+      const srcMatch = match[3].match(
+        /\bsrc\s*=\s*["'](https:\/\/[^"']+)["']/i
+      );
+
+      if (!srcMatch) return;
+
+      const altMatch = match[3].match(
+        /\balt\s*=\s*["']([^"']*)["']/i
+      );
+
+      const src = srcMatch[1]
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;");
+
+      const alt = altMatch
+        ? altMatch[1].replace(/[<>"&]/g, "")
+        : "";
+
+      output += '<img src="' + src +
+        '" alt="' + alt.slice(0, 200) + '">';
+
+      return;
+    }
+
+    const styleMatch = match[3].match(
+      /\bstyle\s*=\s*["']([^"']*)["']/i
+    );
+
+    const style = styleMatch
+      ? cleanStyle(styleMatch[1])
+      : "";
+
+    output += "<" + tag +
+      (style ? ' style="' + style + '"' : "") +
+      ">";
+
+  });
+
+  return output;
+}
