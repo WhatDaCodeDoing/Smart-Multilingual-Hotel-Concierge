@@ -3346,6 +3346,45 @@ function formatPlaceContent(command) {
   const editor = document.getElementById("placeContentEditor");
 
   editor.focus();
+
+  document.execCommand("styleWithCSS", false, true);
+  document.execCommand(command, false, null);
+}
+
+function formatPlaceHeading(tag) {
+  if (!tag) return;
+
+  const editor = document.getElementById("placeContentEditor");
+  editor.focus();
+
+  document.execCommand("styleWithCSS", false, true);
+  document.execCommand("formatBlock", false, tag);
+
+  document.getElementById("placeContentHeading").value = "";
+}
+
+function formatPlaceColor(color) {
+  const editor = document.getElementById("placeContentEditor");
+
+  editor.focus();
+
+  document.execCommand("styleWithCSS", false, true);
+  document.execCommand("foreColor", false, color);
+}
+
+function formatPlaceFontSize(size) {
+  if (!size) return;
+
+  const editor = document.getElementById("placeContentEditor");
+  editor.focus();
+
+  document.execCommand("styleWithCSS", false, true);
+  document.execCommand("fontSize", false, size);
+}
+
+  const editor = document.getElementById("placeContentEditor");
+
+  editor.focus();
   document.execCommand(command, false, null);
 }
 
@@ -3538,6 +3577,42 @@ function sanitizePlaceContentHtml(html) {
   });
 
   return output.innerHTML;
+}
+
+// ==========================================
+// PLACE RICH TEXT EDITOR - INSERT IMAGE
+// ==========================================
+
+function insertPlaceContentImage() {
+  const editor = document.getElementById("placeContentEditor");
+
+  const imageUrl = prompt(
+    "วาง URL รูปภาพ (ต้องเป็น HTTPS)"
+  );
+
+  if (!imageUrl) return;
+
+  let url;
+
+  try {
+    url = new URL(imageUrl.trim());
+
+    if (url.protocol !== "https:") {
+      alert("กรุณาใช้ URL รูปภาพที่ขึ้นต้นด้วย https://");
+      return;
+    }
+  } catch (error) {
+    alert("URL รูปภาพไม่ถูกต้อง");
+    return;
+  }
+
+  editor.focus();
+
+  document.execCommand(
+    "insertImage",
+    false,
+    url.href
+  );
 }
 
   </script>
